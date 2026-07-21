@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  min-height: 100%;
+}
+
+/* Override stale compiled shell component view-encapsulated styles */
+/* Component has .main-area[_ngcontent-xxx] = specificity (0,2,0) loaded AFTER this file.
+   We need (0,3,0)+ to beat it regardless of source order. */
+.dashboard > .main-area.overflow-hidden {
+  padding: 0 !important;
+}
+@media (min-width: 1024px) {
+  .dashboard > .main-area.overflow-hidden {
+    padding: 0px !important;
+  }
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: hsl(var(--b3));
+  color: hsl(var(--bc));
+  font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.005em;
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}
+
+@media (min-width: 1024px) {
+  html,
+  body {
+    overflow: hidden;
+  }
+}
+
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* Custom scrollbar (subtle) */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgb(148 163 184 / 0.26); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgb(148 163 184 / 0.4); background-clip: content-box; }

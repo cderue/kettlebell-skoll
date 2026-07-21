@@ -1,0 +1,43 @@
+{
+  "name": "web-app-cli",
+  "$schema": "../../node_modules/@angular/cli/schemas/project.json",
+  "projectType": "app",
+  "sourceRoot": "apps/web-app-cli/src",
+  "targets": {
+    "build": {
+      "executor": "@angular-devkit/build-angular:browser",
+      "options": {
+        "outputPath": "dist/apps/web-app-cli",
+        "index": "apps/web-app-cli/src/index.html",
+        "main": "apps/web-app-cli/src/main.ts",
+        "serviceWorker": true,
+        "ngswConfigPath": "apps/web-app-cli/ngsw-config.json",
+        "tsConfig": "apps/web-app-cli/tsconfig.app.json",
+        "polyfills": [
+          "zone.js"
+        ],
+        "assets": [
+          "apps/web-app-cli/src/manifest.webmanifest",
+          "apps/web-app-cli/src/assets"
+        ],
+        "styles": [
+          "apps/web-app-cli/src/styles.scss"
+        ],
+        "scripts": []
+      }
+    },
+    "serve": {
+      "executor": "@angular-devkit/build-angular:dev-server"
+    },
+    "test": {
+      "executor": "@angular-devkit/build-angular:karma"
+    },
+    "lint": {
+      "executor": "@angular-eslint/builder:lint"
+    }
+  },
+  "tags": [
+    "scope:app",
+    "platform:angular"
+  ]
+}

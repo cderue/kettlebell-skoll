@@ -1,0 +1,181 @@
+<section class="card bg-base-200/60 border border-base-300 relative rounded-box p-6 shadow-xl flex-1 flex flex-col min-h-0 overflow-y-auto">
+  <div class="mb-5">
+    <div class="text-[10px] uppercase tracking-[0.25em] text-brand-600 font-bold mb-1">
+      <i class="fa-solid fa-chart-line mr-1"></i> {{ t().navAnalysis }}
+    </div>
+    <h2 class="font-display text-2xl font-extrabold text-base-content tracking-tight m-0">{{ t().analyticsPageTitle }}</h2>
+    <p class="text-sm text-base-content/70 m-0 mt-1">{{ t().analyticsPageSubtitle }}</p>
+  </div>
+
+  @if (history().length === 0) {
+    <div class="flex-1 flex flex-col items-center justify-center text-center py-12 bg-base-100 rounded-box border border-dashed border-base-300">
+      <i class="fa-solid fa-chart-line text-5xl text-base-content/50 mb-4"></i>
+      <h3 class="font-display text-lg font-extrabold text-base-content/90 m-0">{{ t().analyticsEmptyTitle }}</h3>
+      <p class="text-sm text-base-content/70 mt-2 max-w-sm">{{ t().analyticsEmptyHint }}</p>
+      <a routerLink="/session"
+        class="btn btn-primary mt-5">
+        <i class="fa-solid fa-person-running"></i> {{ t().navSession }}
+      </a>
+    </div>
+  } @else {
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      @for (kpi of [
+        { label: t().analyticsThisWeek + ' · ' + t().historyTotalReps, now: thisWeekStats().reps, prev: lastWeekStats().reps, icon: 'fa-bolt', accent: true },
+        { label: t().historyTotalSessions, now: thisWeekStats().count, prev: lastWeekStats().count, icon: 'fa-calendar-check', accent: false },
+        { label: t().analyticsStreak, now: currentStreak(), prev: -1, icon: 'fa-fire', accent: false, unit: t().analyticsStreakUnit },
+        { label: t().analyticsGoalRate, now: goalRate(), prev: -1, icon: 'fa-bullseye', accent: false, unit: '%' }
+      ]; track kpi.label) {
+        <div class="card rounded-box p-4 border shadow-sm"
+          [ngClass]="kpi.accent ? 'bg-gradient-to-br from-brand-600 to-brand-700 text-white border-transparent' : 'bg-base-100 border-base-300'">
+          <div class="flex items-center justify-between">
+            <div class="text-[10px] uppercase tracking-[0.2em] font-bold" [ngClass]="kpi.accent ? 'opacity-80' : 'text-base-content/70'">{{ kpi.label }}</div>
+            <i class="fa-solid {{ kpi.icon }}" [ngClass]="kpi.accent ? 'opacity-80' : 'text-base-content/50'"></i>
+          </div>
+          <div class="font-display text-3xl font-extrabold tabular-nums mt-1">
+            {{ kpi.now }}<span class="text-sm font-bold ml-1" [ngClass]="kpi.accent ? 'opacity-70' : 'text-base-content/60'">{{ kpi.unit || '' }}</span>
+          </div>
+          @if (kpi.prev >= 0) {
+            <div class="text-[11px] mt-1 font-bold inline-flex items-center gap-1"
+              [ngClass]="kpi.accent ? (pctDelta(kpi.now, kpi.prev) >= 0 ? 'text-electric' : 'text-red-200') : (pctDelta(kpi.now, kpi.prev) >= 0 ? 'text-emerald-600' : 'text-red-600')">
+              <i class="fa-solid" [ngClass]="pctDelta(kpi.now, kpi.prev) >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'"></i>
+              {{ pctDelta(kpi.now, kpi.prev) >= 0 ? '+' : '' }}{{ pctDelta(kpi.now, kpi.prev) }}% <span [ngClass]="kpi.accent ? 'opacity-60' : 'text-base-content/60'" class="font-medium">vs {{ t().analyticsLastWeek }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+      <div class="lg:col-span-2 card bg-base-100 border border-base-300 rounded-box p-5 shadow-sm">
+        <div class="flex items-baseline justify-between mb-3">
+          <div>
+            <h3 class="font-display text-base font-extrabold text-base-content m-0">{{ t().analyticsTrend }}</h3>
+            <p class="text-xs text-base-content/70 m-0 mt-0.5">{{ t().analyticsTrendSubtitle }}</p>
+          </div>
+          <span class="text-[10px] uppercase tracking-[0.2em] text-base-content/60 font-bold">Max {{ trendPath().max }}</span>
+        </div>
+        <svg viewBox="0 0 600 160" preserveAspectRatio="none" class="w-full h-40">
+          <defs>
+            <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e40ff" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#1e40ff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path [attr.d]="trendPath().area" fill="url(#trendGrad)"/>
+          <path [attr.d]="trendPath().line" fill="none" stroke="#1e40ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          @for (p of trendPath().points; track $index) {
+            <circle [attr.cx]="p[0]" [attr.cy]="p[1]" r="3" fill="#fff" stroke="#1e40ff" stroke-width="2"/>
+          }
+        </svg>
+      </div>
+
+      <div class="card bg-base-100 border border-base-300 rounded-box p-5 shadow-sm">
+        <div class="mb-3">
+          <h3 class="font-display text-base font-extrabold text-base-content m-0">{{ t().analyticsBalance }}</h3>
+          <p class="text-xs text-base-content/70 m-0 mt-0.5">{{ t().analyticsBalanceSubtitle }}</p>
+        </div>
+        <div class="flex items-center gap-4">
+          <svg viewBox="0 0 42 42" class="w-24 h-24 -rotate-90">
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="#e2e8f0" stroke-width="6"/>
+            @if (handBalance().total > 0) {
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="#1e40ff" stroke-width="6"
+                [attr.stroke-dasharray]="(Math.round(handBalance().left / handBalance().total * 100)) + ' ' + (100 - Math.round(handBalance().left / handBalance().total * 100))" stroke-dashoffset="0"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="#c6f24a" stroke-width="6"
+                [attr.stroke-dasharray]="(Math.round(handBalance().right / handBalance().total * 100)) + ' ' + (100 - Math.round(handBalance().right / handBalance().total * 100))" [attr.stroke-dashoffset]="-Math.round(handBalance().left / handBalance().total * 100)"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="#94a3b8" stroke-width="6"
+                [attr.stroke-dasharray]="(100 - Math.round(handBalance().left / handBalance().total * 100) - Math.round(handBalance().right / handBalance().total * 100)) + ' ' + (Math.round(handBalance().left / handBalance().total * 100) + Math.round(handBalance().right / handBalance().total * 100))" [attr.stroke-dashoffset]="-(Math.round(handBalance().left / handBalance().total * 100) + Math.round(handBalance().right / handBalance().total * 100))"/>
+            }
+          </svg>
+          <div class="flex flex-col gap-1.5 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-700"></span>
+              <span class="text-base-content/80 font-medium">{{ t().analyticsLeft }}</span>
+              <span class="ml-auto font-mono font-bold text-base-content tabular-nums">{{ handBalance().total > 0 ? Math.round(handBalance().left / handBalance().total * 100) : 0 }}%</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:#c6f24a"></span>
+              <span class="text-base-content/80 font-medium">{{ t().analyticsRight }}</span>
+              <span class="ml-auto font-mono font-bold text-base-content tabular-nums">{{ handBalance().total > 0 ? Math.round(handBalance().right / handBalance().total * 100) : 0 }}%</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+              <span class="text-base-content/80 font-medium">{{ t().analyticsAuto }}</span>
+              <span class="ml-auto font-mono font-bold text-base-content tabular-nums">{{ handBalance().total > 0 ? (100 - Math.round(handBalance().left / handBalance().total * 100) - Math.round(handBalance().right / handBalance().total * 100)) : 0 }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 card bg-base-100 border border-base-300 rounded-box p-5 shadow-sm">
+        <div class="flex items-baseline justify-between mb-3">
+          <div>
+            <h3 class="font-display text-base font-extrabold text-base-content m-0">{{ t().analyticsHeatmap }}</h3>
+            <p class="text-xs text-base-content/70 m-0 mt-0.5">{{ t().analyticsHeatmapSubtitle }}</p>
+          </div>
+          <div class="flex items-center gap-1 text-[10px] text-base-content/60 font-medium">
+            <span>−</span>
+            <span class="w-2.5 h-2.5 rounded-sm" style="background:#e2e8f0"></span>
+            <span class="w-2.5 h-2.5 rounded-sm" style="background:#bfdbfe"></span>
+            <span class="w-2.5 h-2.5 rounded-sm" style="background:#60a5fa"></span>
+            <span class="w-2.5 h-2.5 rounded-sm" style="background:#2563eb"></span>
+            <span class="w-2.5 h-2.5 rounded-sm" style="background:#1e40ff"></span>
+            <span>+</span>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <div class="flex flex-col gap-1 text-[9px] text-base-content/60 font-bold pt-0.5">
+            @for (d of t().weekdaysShort; track $index) {
+              <span class="h-3 leading-3">{{ d }}</span>
+            }
+          </div>
+          <div class="flex gap-1 flex-1">
+            @for (week of heatmapData(); track $index) {
+              <div class="flex flex-col gap-1 flex-1">
+                @for (day of week; track day.date.toISOString()) {
+                  <div class="h-3 rounded-sm transition-transform hover:scale-125"
+                    [style.background]="heatmapColor(day.intensity)"
+                    [title]="day.date.toLocaleDateString() + ' — ' + day.reps + ' reps'"></div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-gradient-to-br from-slate-900 via-brand-900 to-brand-700 text-white rounded-2xl p-5 shadow-md relative overflow-hidden">
+        <div class="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-electric/30 blur-2xl"></div>
+        <div class="relative">
+          <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] font-bold opacity-80">
+            <i class="fa-solid fa-trophy text-electric"></i> {{ t().analyticsBest }}
+          </div>
+          @if (bestSession(); as best) {
+            <div class="font-display text-5xl font-extrabold tabular-nums mt-3">{{ best.reps }}</div>
+            <div class="text-xs opacity-70 uppercase tracking-wider font-bold mt-0.5">{{ t().historyColReps }}</div>
+            <div class="mt-4 space-y-1.5 text-sm">
+              <div class="flex justify-between">
+                <span class="opacity-70">{{ t().historyColDate }}</span>
+                <span class="font-medium">{{ formatDate(best.date) }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="opacity-70">{{ t().historyColDuration }}</span>
+                <span class="font-mono">{{ formatDuration(best.durationSeconds) }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="opacity-70">{{ t().historyColRate }}</span>
+                <span class="font-mono">{{ sessionRate(best) }} {{ t().repsPerMin }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="opacity-70">{{ t().historyColSide }}</span>
+                <span class="font-medium">{{ t().sides[best.side] }}</span>
+              </div>
+            </div>
+          } @else {
+            <p class="mt-4 text-sm opacity-70">{{ t().analyticsBestEmpty }}</p>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</section>

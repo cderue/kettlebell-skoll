@@ -1,0 +1,189 @@
+<section class="card bg-base-200/60 border border-base-300 relative rounded-box p-8 shadow-xl flex-1 flex flex-col min-h-0 overflow-y-auto">
+  <header class="mb-6">
+    <h2 class="font-display text-3xl font-extrabold text-base-content m-0 flex items-center gap-3">
+      <i class="fa-solid fa-gear text-brand-600"></i>
+      {{ t().settingsPageTitle }}
+    </h2>
+    <p class="text-sm text-base-content/70 mt-1">{{ t().settingsPageSubtitle }}</p>
+  </header>
+
+  <div class="max-w-2xl">
+    <div class="card bg-base-100 border border-base-300 rounded-box p-6 mb-4">
+      <div class="flex items-start justify-between gap-6">
+        <div class="flex-1">
+          <span class="block font-display text-base font-extrabold text-base-content">
+            <i class="fa-solid fa-language text-brand-600 mr-2"></i>{{ lang() === 'fr' ? 'Langue' : 'Language' }}
+          </span>
+          <p class="text-xs text-base-content/70 mt-2 leading-relaxed">
+            {{ lang() === 'fr' ? "Choisir la langue de l'interface." : 'Choose the interface language.' }}
+          </p>
+        </div>
+        <div class="join bg-base-200 border border-base-300 rounded-box p-1 mt-1" role="group" aria-label="Language">
+          <button type="button"
+            class="btn btn-xs join-item"
+            [ngClass]="lang() === 'fr' ? 'btn-primary' : 'btn-ghost'"
+            (click)="setLang('fr')">FR</button>
+          <button type="button"
+            class="btn btn-xs join-item"
+            [ngClass]="lang() === 'en' ? 'btn-primary' : 'btn-ghost'"
+            (click)="setLang('en')">EN</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 rounded-box p-6 mb-4">
+      <div class="w-full flex items-start justify-between gap-6 text-left">
+        <div class="flex-1">
+          <span class="block font-display text-base font-extrabold text-base-content">
+            <i class="fa-solid fa-person text-brand-600 mr-2"></i>{{ t().settingsRequireFullBodyLabel }}
+          </span>
+          <p class="text-xs text-base-content/70 mt-2 leading-relaxed">{{ t().settingsRequireFullBodyHelp }}</p>
+        </div>
+        <input type="checkbox"
+          class="toggle toggle-primary mt-1"
+          [checked]="settings.requireFullBodyVisible()"
+          [attr.aria-label]="t().settingsRequireFullBodyLabel"
+          (change)="settings.toggleRequireFullBodyVisible()" />
+      </div>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 rounded-box p-6 mb-4">
+      <div class="w-full flex items-start justify-between gap-6 text-left">
+        <div class="flex-1">
+          <span class="block font-display text-base font-extrabold text-base-content">
+            <i class="fa-solid fa-circle-xmark text-brand-600 mr-2"></i>{{ t().settingsCountFailedRepsLabel }}
+          </span>
+          <p class="text-xs text-base-content/70 mt-2 leading-relaxed">{{ t().settingsCountFailedRepsHelp }}</p>
+        </div>
+        <input type="checkbox"
+          class="toggle toggle-primary mt-1"
+          [checked]="settings.countFailedReps()"
+          [attr.aria-label]="t().settingsCountFailedRepsLabel"
+          (change)="settings.toggleCountFailedReps()" />
+      </div>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 rounded-box p-6">
+      <div class="flex items-start justify-between gap-6">
+        <div class="flex-1">
+          <label for="elbow-fixation" class="block font-display text-base font-extrabold text-base-content">
+            <i class="fa-solid fa-hand-fist text-brand-600 mr-2"></i>{{ t().settingsElbowFixationLabel }}
+          </label>
+          <p class="text-xs text-base-content/70 mt-2 leading-relaxed">{{ t().settingsElbowFixationHelp }}</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <input id="elbow-fixation" type="number" min="0" max="10" step="0.1"
+            class="input input-bordered w-24 text-right"
+            [value]="elbowFixationSeconds()"
+            (change)="setElbowFixationSeconds($any($event.target).value)" />
+          <span class="text-sm font-bold text-base-content/70 uppercase tracking-wider">{{ t().settingsSecondsUnit }}</span>
+        </div>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-1.5">
+        @for (preset of presets; track preset) {
+          <button type="button"
+            class="btn btn-xs"
+            [ngClass]="elbowFixationSeconds() === preset ? 'btn-primary' : 'btn-ghost'"
+            (click)="setElbowFixationSeconds(preset)">
+            {{ preset }}s
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 rounded-box p-6 mt-4">
+      <div class="flex items-start justify-between gap-6">
+        <div class="flex-1">
+          <label class="block font-display text-base font-extrabold text-base-content">
+            <i class="fa-solid fa-angle-up text-brand-600 mr-2"></i>{{ t().settingsElbowAngleLabel }}
+          </label>
+          <p class="text-xs text-base-content/70 mt-2 leading-relaxed">{{ t().settingsElbowAngleHelp }}</p>
+        </div>
+        <div class="flex items-end gap-3 shrink-0">
+          <div class="flex flex-col items-start gap-1">
+            <span class="text-[10px] font-bold text-base-content/70 uppercase tracking-wider">{{ t().settingsElbowAngleMin }}</span>
+            <div class="flex items-center gap-1">
+              <input id="elbow-angle-min" type="number" min="0" max="180" step="1"
+                class="input input-bordered w-20 text-right"
+                [value]="elbowAngleMin()"
+                (change)="setElbowAngleMin($any($event.target).value)" />
+              <span class="text-sm font-bold text-base-content/70">{{ t().settingsElbowAngleUnit }}</span>
+            </div>
+          </div>
+          <div class="flex flex-col items-start gap-1">
+            <span class="text-[10px] font-bold text-base-content/70 uppercase tracking-wider">{{ t().settingsElbowAngleMax }}</span>
+            <div class="flex items-center gap-1">
+              <input id="elbow-angle-max" type="number" min="0" max="180" step="1"
+                class="input input-bordered w-20 text-right"
+                [value]="elbowAngleMax()"
+                (change)="setElbowAngleMax($any($event.target).value)" />
+              <span class="text-sm font-bold text-base-content/70">{{ t().settingsElbowAngleUnit }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-between gap-3">
+        <div class="flex-1 h-2 bg-slate-200 rounded-full relative overflow-hidden">
+          <div class="absolute top-0 bottom-0 bg-gradient-to-r from-brand-500 to-electric"
+            [style.left.%]="(elbowAngleMin() / 180) * 100"
+            [style.right.%]="100 - (elbowAngleMax() / 180) * 100"></div>
+        </div>
+        <button type="button"
+          class="btn btn-xs btn-ghost"
+          (click)="resetElbowAngleRange()">
+          {{ t().settingsElbowAngleReset }}
+        </button>
+      </div>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 rounded-box p-6 mt-4">
+      <div class="flex items-start justify-between gap-6">
+        <div class="flex-1">
+          <label for="pose-thickness" class="block font-display text-base font-extrabold text-base-content">
+            <i class="fa-solid fa-pen-ruler text-brand-600 mr-2"></i>{{ t().settingsPoseThicknessLabel }}
+          </label>
+          <p class="text-xs text-base-content/70 mt-2 leading-relaxed">{{ t().settingsPoseThicknessHelp }}</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <input id="pose-thickness" type="number" min="1" max="8" step="0.5"
+            class="input input-bordered w-24 text-right"
+            [value]="poseLineThickness()"
+            (change)="setPoseLineThickness($any($event.target).value)" />
+          <span class="text-sm font-bold text-base-content/70 uppercase tracking-wider">{{ t().settingsPoseThicknessUnit }}</span>
+        </div>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-1.5">
+        @for (preset of thicknessPresets; track preset) {
+          <button type="button"
+            class="btn btn-xs"
+            [ngClass]="poseLineThickness() === preset ? 'btn-primary' : 'btn-ghost'"
+            (click)="setPoseLineThickness(preset)">
+            {{ preset }}{{ t().settingsPoseThicknessUnit }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 rounded-box p-6 mt-4">
+      <div class="flex items-start justify-between gap-6">
+        <div class="flex-1">
+          <span class="block font-display text-base font-extrabold text-base-content">
+            <i class="fa-solid fa-video text-brand-600 mr-2"></i>{{ t().cameraViewLabel }}
+          </span>
+          <p class="text-xs text-base-content/70 mt-2 leading-relaxed">{{ t().cameraViewHelp }}</p>
+        </div>
+        <div class="join bg-base-200 border border-base-300 rounded-box p-1.5 shrink-0"
+          role="group" [attr.aria-label]="t().cameraViewLabel">
+          <button type="button"
+            class="btn btn-sm join-item"
+            [ngClass]="settings.cameraView() === 'front' ? 'btn-primary' : 'btn-ghost'"
+            (click)="settings.setCameraView('front')">{{ t().cameraViews.front }}</button>
+          <button type="button"
+            class="btn btn-sm join-item"
+            [ngClass]="settings.cameraView() === 'profile' ? 'btn-primary' : 'btn-ghost'"
+            (click)="settings.setCameraView('profile')">{{ t().cameraViews.profile }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
