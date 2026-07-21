@@ -3,6 +3,8 @@ title: demo-workspace-cliwrap
 description: Workspace map and file roles for the Angular web app, NativeScript Android app, and shared core library
 ---
 
+> Monorepo managed by **sculpt** — the Angular & NativeScript Workspace CLI.
+
 ## Overview
 
 This repository is a Sculpt workspace with two applications and one shared library.
@@ -120,4 +122,18 @@ npm run build:android-mobile
 npm run run:android-mobile
 npm run graph
 npm run lint
+```
+
+## Sculpt CLI Commands
+
+```bash
+sculpt new <name>                        # Create a workspace
+sculpt generate app <name>              # Generate an app
+sculpt generate lib <name> --layer=ui   # Generate a library
+sculpt generate component <name>        # Generate a component
+sculpt generate service <name>          # Generate a service
+sculpt generate page <name>             # Generate a NativeScript page
+sculpt graph                            # Visualize dependency graph
+sculpt lint                             # Check boundary violations
+sculpt list                             # List all projects
 ```
