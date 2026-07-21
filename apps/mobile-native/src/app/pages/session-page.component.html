@@ -1,0 +1,41 @@
+<ActionBar title="Session"></ActionBar>
+
+<ScrollView>
+  <StackLayout class="page">
+    <StackLayout class="card">
+      <Label class="section-title" text="Session setup"></Label>
+
+      <StackLayout class="field">
+        <Label text="Exercise"></Label>
+        <StackLayout class="segmented">
+          <Button [class.active]="settings.exerciseType() === 'half-snatch'" text="Half snatch" (tap)="settings.setExerciseType('half-snatch')"></Button>
+          <Button [class.active]="settings.exerciseType() === 'swing'" text="Swing" (tap)="settings.setExerciseType('swing')"></Button>
+        </StackLayout>
+      </StackLayout>
+
+      <StackLayout class="field">
+        <Label text="Hand"></Label>
+        <StackLayout class="segmented">
+          <Button [class.active]="activeSide() === 'left'" text="Left" (tap)="activeSide.set('left')"></Button>
+          <Button [class.active]="activeSide() === 'auto'" text="Auto" (tap)="activeSide.set('auto')"></Button>
+          <Button [class.active]="activeSide() === 'right'" text="Right" (tap)="activeSide.set('right')"></Button>
+        </StackLayout>
+      </StackLayout>
+
+      <StackLayout class="field">
+        <Label text="KB count"></Label>
+        <StackLayout class="segmented">
+          <Button [class.active]="kettlebellCount() === 1" text="1 KB" (tap)="kettlebellCount.set(1)"></Button>
+          <Button [class.active]="kettlebellCount() === 2" text="2 KB" (tap)="kettlebellCount.set(2)"></Button>
+        </StackLayout>
+      </StackLayout>
+
+      <StackLayout class="field">
+        <Label [text]="'Weight: ' + kettlebellKg() + ' kg'"></Label>
+        <Slider minValue="2" maxValue="48" [value]="kettlebellKg()" (valueChange)="setWeight($event.object.value)"></Slider>
+      </StackLayout>
+
+      <Label class="muted" [text]="summary()"></Label>
+    </StackLayout>
+  </StackLayout>
+</ScrollView>

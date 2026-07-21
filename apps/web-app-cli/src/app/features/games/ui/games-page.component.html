@@ -1,0 +1,114 @@
+<div class="flex flex-col gap-3 h-full min-h-0">
+  <header class="flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h1 class="font-display text-2xl font-extrabold m-0 tracking-tight text-base-content">
+        {{ t().gamesPageTitle }}
+      </h1>
+      <p class="text-xs text-base-content/70 m-0 mt-0.5">{{ t().gamesPageSubtitle }}</p>
+    </div>
+    <div class="flex items-center gap-2">
+      @if (status() === 'idle' || status() === 'error' || status() === 'finished') {
+        <button type="button"
+          class="btn btn-primary"
+          (click)="start()">
+          <i class="fa-solid fa-play mr-2"></i>{{ t().gamesStart }}
+        </button>
+      }
+      @if (status() === 'running') {
+        <button type="button"
+          class="btn btn-error"
+          (click)="stop()">
+          <i class="fa-solid fa-stop mr-2"></i>{{ t().gamesStop }}
+        </button>
+      }
+      @if (status() === 'finished' || p1Reps() > 0 || p2Reps() > 0) {
+        <button type="button"
+          class="btn btn-ghost"
+          (click)="reset()">
+          <i class="fa-solid fa-rotate-left mr-2"></i>{{ t().gamesReset }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error text-sm">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <div class="camera-wrap">
+    <video #videoEl playsinline muted autoplay></video>
+    <canvas #canvasEl></canvas>
+
+    @if (status() === 'idle') {
+      <div class="absolute inset-0 flex items-center justify-center text-white/80 text-base">
+        <div class="text-center max-w-md px-6">
+          <i class="fa-solid fa-people-arrows text-5xl mb-3 text-electric"></i>
+          <p class="m-0 font-semibold">{{ t().gamesIdleHint }}</p>
+        </div>
+      </div>
+    }
+
+    @if (status() === 'loading') {
+      <div class="absolute inset-0 flex items-center justify-center text-white">
+        <div class="flex items-center gap-3">
+          <i class="fa-solid fa-spinner fa-spin text-2xl"></i>
+          <span class="font-semibold">{{ t().loadingModel }}</span>
+        </div>
+      </div>
+    }
+
+    @if (status() === 'running' || status() === 'finished') {
+      <div class="scoreboard left">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-[10px] uppercase tracking-[0.25em] font-bold text-white/70">{{ t().gamesPlayer }} 1</span>
+          <span class="text-[10px] font-mono text-white/60 tabular-nums">/ {{ WIN_SCORE }}</span>
+        </div>
+        <div class="flex items-end justify-between gap-4 mt-1">
+          <div class="font-display text-5xl font-extrabold tabular-nums leading-none">{{ p1Reps() }}</div>
+          <div class="flex flex-col items-end leading-tight">
+            <span class="text-[9px] uppercase tracking-[0.18em] font-bold text-white/60">{{ t().gamesFailed }}</span>
+            <span class="font-display text-2xl font-extrabold tabular-nums text-red-400">
+              {{ p1Failed() }}
+            </span>
+          </div>
+        </div>
+        <div class="h-1.5 mt-2 bg-base-100/15 rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-brand-400 to-brand-600 transition-[width] duration-300" [style.width.%]="p1Progress()"></div>
+        </div>
+      </div>
+
+      <div class="scoreboard right text-right">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-[10px] font-mono text-white/60 tabular-nums">/ {{ WIN_SCORE }}</span>
+          <span class="text-[10px] uppercase tracking-[0.25em] font-bold text-white/70">{{ t().gamesPlayer }} 2</span>
+        </div>
+        <div class="flex items-end justify-between gap-4 mt-1">
+          <div class="font-display text-5xl font-extrabold tabular-nums leading-none">{{ p2Reps() }}</div>
+          <div class="flex flex-col items-end leading-tight">
+            <span class="text-[9px] uppercase tracking-[0.18em] font-bold text-white/60">{{ t().gamesFailed }}</span>
+            <span class="font-display text-2xl font-extrabold tabular-nums text-red-400">
+              {{ p2Failed() }}
+            </span>
+          </div>
+        </div>
+        <div class="h-1.5 mt-2 bg-base-100/15 rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-orange-400 to-orange-600 transition-[width] duration-300 ml-auto" [style.width.%]="p2Progress()"></div>
+        </div>
+      </div>
+    }
+
+    @if (winner() !== null) {
+      <div class="winner-banner">
+        <div class="text-center text-white px-8 py-6 rounded-3xl border-4 border-electric bg-brand-900/60 shadow-glow pointer-events-auto">
+          <div class="text-[11px] uppercase tracking-[0.4em] text-electric font-bold mb-2">{{ t().gamesWinnerLabel }}</div>
+          <div class="font-display text-5xl font-extrabold tracking-tight">
+            {{ t().gamesPlayer }} {{ winner() }} <i class="fa-solid fa-trophy text-electric ml-2"></i>
+          </div>
+          <div class="text-sm text-white/80 mt-2">{{ t().gamesFinishedHint }}</div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
