@@ -1,0 +1,11 @@
+node_modules/
+dist/
+tmp/
+.angular/
+.sculpt/
+platforms/
+hooks/
+*.js.map
+*.d.ts
+.DS_Store
+Thumbs.db

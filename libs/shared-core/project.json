@@ -1,0 +1,15 @@
+{
+  "name": "shared-core",
+  "$schema": "../../node_modules/@angular/cli/schemas/project.json",
+  "projectType": "library",
+  "sourceRoot": "libs/shared-core/src",
+  "prefix": "core",
+  "targets": {
+    "lint": {
+      "executor": "@angular-eslint/builder:lint"
+    }
+  },
+  "tags": [
+    "scope:shared"
+  ]
+}

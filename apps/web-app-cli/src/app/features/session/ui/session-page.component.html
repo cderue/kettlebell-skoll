@@ -1,0 +1,403 @@
+<section class="relative flex-1 flex flex-col min-h-0 overflow-hidden">
+  <div class="stage flex-1 flex flex-col min-h-0">
+    @if (session.status() === 'running' || session.status() === 'loading' || cameraService.testing()) {
+      <div class="video-container" [class.active]="session.status() === 'running' || cameraService.testing() || session.status() === 'loading'">
+        <video #videoEl class="video-feed" [class.visible]="session.status() === 'running' || cameraService.testing()"
+          autoplay playsinline muted></video>
+        <canvas #canvasEl class="video-canvas" [class.visible]="session.status() === 'running'"></canvas>
+
+        @if (useRemoteCamera() && remoteCamera.status() !== 'connected' && session.status() !== 'running') {
+          <div class="absolute inset-0 z-30 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm rounded-2xl p-4">
+            <div class="card bg-base-100 text-base-content rounded-box p-6 max-w-sm mx-4 shadow-2xl flex flex-col items-center gap-4">
+              <div class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">{{ t().remoteCamera.waitingTitle }}</div>
+              <p class="text-sm text-center text-base-content/80">{{ t().remoteCamera.waitingDescription }}</p>
+              @if (remoteQrDataUrl(); as qr) {
+                <img [src]="qr" alt="QR" class="w-56 h-56 rounded-lg border border-base-300" />
+              } @else {
+                <div class="w-56 h-56 flex items-center justify-center text-base-content/60">
+                  <i class="fa-solid fa-spinner fa-spin text-3xl"></i>
+                </div>
+              }
+              @if (remoteCamera.remoteUrl(); as url) {
+                <div class="text-[11px] text-center text-base-content/70 break-all px-2">{{ url }}</div>
+              }
+              <div class="badge badge-outline gap-2 text-xs font-bold uppercase tracking-wider"
+                [ngClass]="{
+                  'badge-warning': remoteCamera.status() === 'waiting' || remoteCamera.status() === 'connecting',
+                  'badge-error': remoteCamera.status() === 'error',
+                  'badge-neutral': remoteCamera.status() === 'idle'
+                }">
+                <span class="w-2 h-2 rounded-full" [ngClass]="{
+                  'bg-amber-500 animate-pulse': remoteCamera.status() === 'waiting' || remoteCamera.status() === 'connecting',
+                  'bg-rose-500': remoteCamera.status() === 'error',
+                  'bg-slate-400': remoteCamera.status() === 'idle'
+                }"></span>
+                {{ t().remoteCamera.status[remoteCamera.status()] }}
+              </div>
+              <button type="button"
+                class="btn btn-ghost btn-xs mt-1"
+                (click)="cancelRemoteWaiting()">
+                {{ t().remoteCamera.cancel }}
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (session.status() === 'running' && session.awaitingBody()) {
+          <div class="countdown-overlay countdown-overlay--preview">
+            <div class="countdown-overlay__panel">
+              <div class="text-[11px] tracking-[0.3em] uppercase opacity-80 font-bold">{{ t().awaitingBodyTitle }}</div>
+              <div class="font-display text-6xl font-extrabold leading-tight text-electric drop-shadow-[0_0_40px_rgba(198,242,74,0.6)] flex items-center gap-4">
+                <i class="fa-solid fa-person-walking-arrow-right"></i>
+              </div>
+              <div class="text-xs opacity-90 uppercase tracking-widest text-center max-w-xs">{{ t().awaitingBodyHint }}</div>
+            </div>
+          </div>
+        }
+
+        @if (session.status() === 'running' && session.countdown() > 0) {
+          <div class="countdown-overlay">
+            <div class="text-[11px] tracking-[0.3em] uppercase opacity-70 font-bold">{{ t().preparation }}</div>
+            <div class="font-display text-[120px] font-extrabold leading-none text-electric drop-shadow-[0_0_40px_rgba(198,242,74,0.6)]">{{ session.countdown() }}</div>
+            <div class="text-xs opacity-70 uppercase tracking-widest">{{ t().startsIn(session.countdown()) }}</div>
+            @if (!settings.requireFullBodyVisible()) {
+              <div class="mt-4 text-sm font-semibold text-electric/90 flex items-center gap-2">
+                <i class="fa-solid fa-ruler-horizontal"></i>
+                <span>{{ t().cameraDistanceHint }}</span>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="overlay overlay-tl">
+          <div class="rep-display relative rounded-3xl p-5 text-white transition-transform" [class.flash]="session.repFlash()">
+            <span
+              class="absolute top-2 right-2 inline-flex items-center justify-center w-9 h-9 rounded-xl font-display text-base font-extrabold tracking-tight border border-white/30 ring-1 ring-black/10 z-10"
+              [ngClass]="(session.activeSide() === 'left' || (session.activeSide() === 'auto' && session.detectedSide() === 'left')) ? 'bg-brand-500 text-white' : (session.activeSide() === 'right' || (session.activeSide() === 'auto' && session.detectedSide() === 'right')) ? 'bg-electric text-brand-900' : 'bg-amber-400 text-brand-900'"
+              [title]="t().sides[session.activeSide()]">
+              {{ session.activeSide() === 'auto' ? (session.detectedSide() ? t().sideLetters[session.detectedSide()!] : t().sideLetters.auto) : t().sideLetters[session.activeSide()] }}
+            </span>
+            <div class="flex items-baseline gap-3">
+              <div class="rep-number font-display text-[104px] font-extrabold leading-[0.85] tabular-nums">{{ session.repCount() }}</div>
+              <div class="font-display text-4xl font-extrabold leading-none tabular-nums text-orange-400" [title]="t().failedReps">
+                {{ session.failedRepCount() }}
+              </div>
+            </div>
+            <div class="flex items-baseline gap-3 mt-2">
+              <div class="text-[11px] font-bold text-white/80 tracking-[0.3em] uppercase">{{ t().reps }}</div>
+              <div class="text-[10px] font-bold text-orange-400/90 tracking-[0.25em] uppercase">{{ t().failedReps }}</div>
+            </div>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <span
+              class="bg-electric text-brand-900 px-3.5 py-2 rounded-full text-[11px] font-extrabold uppercase tracking-wider shadow-[0_8px_24px_-8px_rgba(198,242,74,0.6)] transition-all"
+              [ngClass]="session.repFlash() ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-2 scale-95'">
+              <i class="fa-solid fa-check mr-1"></i> {{ t().repValid }}
+            </span>
+          </div>
+        </div>
+
+        <div class="overlay overlay-tr">
+          <div class="metric-card card bg-base-200/70 border border-base-300 shadow-xl">
+            <div class="metric-card__label">{{ t().frequency }}</div>
+            <div class="metric-card__value">{{ session.frequency() }}</div>
+            <div class="metric-card__sublabel">{{ t().repsPerMin }}</div>
+          </div>
+          <div class="metric-card card bg-base-200/70 border border-base-300 shadow-xl">
+            <div class="metric-card__label">{{ t().currentMinute }}</div>
+            <div class="metric-card__value">{{ session.currentMinuteReps() }}</div>
+            <div class="metric-card__sublabel">{{ t().thisMinute }}</div>
+          </div>
+          <div class="metric-card card bg-base-200/70 border border-base-300 shadow-xl">
+            <div class="metric-card__label">{{ t().maxPower }}</div>
+            <div class="metric-card__value">{{ session.maxPowerW() }}</div>
+            <div class="metric-card__sublabel">{{ t().watts }}</div>
+          </div>
+          <div class="metric-card card bg-base-200/70 border border-base-300 shadow-xl">
+            <div class="metric-card__label">{{ t().duration }}</div>
+            <div class="metric-card__value metric-card__value--small">{{ session.durationDisplayLabel() }}</div>
+          </div>
+        </div>
+
+        @if (session.status() === 'running') {
+          <div class="absolute bottom-[72px] left-1/2 -translate-x-1/2 z-[7] w-[calc(100%-1.5rem)] sm:w-auto flex items-center gap-2 sm:gap-3">
+            <button type="button"
+              class="btn btn-circle btn-sm sm:btn-md btn-neutral"
+              (click)="togglePause()" [title]="session.paused() ? t().resume : t().pause"
+              [attr.aria-label]="session.paused() ? t().resume : t().pause">
+              <i class="fa-solid" [class.fa-play]="session.paused()" [class.fa-pause]="!session.paused()"></i>
+            </button>
+            <button type="button"
+              class="btn btn-circle btn-sm sm:btn-md btn-primary"
+              (click)="reset()" [title]="t().reset" [attr.aria-label]="t().reset">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+            <button type="button"
+              class="btn btn-circle btn-sm sm:btn-md btn-error"
+              (click)="stop()" [title]="t().stopSession" [attr.aria-label]="t().stopSession">
+              <i class="fa-solid fa-stop"></i>
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="setup-overlay flex-1 flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+        <div class="setup-card card bg-base-200/60 border border-base-300 w-full max-w-6xl p-5 sm:p-6 flex flex-col min-h-0 overflow-hidden">
+          <div class="setup-card__hero px-0 pb-5 border-b">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div class="max-w-2xl">
+                <div class="setup-card__eyebrow text-[10px] font-extrabold uppercase tracking-[0.35em]">{{ t().sessionSetupTitle }}</div>
+                <h2 class="setup-card__title font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-2">
+                  {{ session.sessionFormatLabel() }}
+                </h2>
+                <p class="setup-card__subtitle mt-2 text-sm sm:text-base max-w-xl">
+                  {{ t().sessionSetupSubtitle }}
+                </p>
+              </div>
+              <!-- <div class="setup-card__hero-chip rounded-2xl border px-4 py-3 text-right">
+                <div class="setup-card__hero-chip-label text-[9px] font-bold uppercase tracking-[0.25em]">{{ t().sessionSetupSummaryLabel }}</div>
+                <div class="setup-card__hero-chip-value mt-1 font-display text-xl sm:text-2xl font-extrabold">{{ session.sessionFormatSummary() }}</div>
+              </div> -->
+            </div>
+          </div>
+
+          <div class="setup-layout grid gap-5 lg:grid-cols-[1.35fr_0.9fr] pt-5 flex-1 min-h-0 overflow-hidden">
+            <div class="space-y-5">
+              <section class="setup-section card bg-base-100 border border-base-300 p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                  <div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-[0.3em] setup-section__eyebrow">{{ t().sessionSetupFormatLabel }}</div>
+                    <div class="mt-1 text-sm setup-section__subtitle">EMOM, AMRAP, FOR TIME, TABATA</div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  @for (format of sessionFormats; track format) {
+                    <button type="button"
+                      class="setup-format-chip btn btn-sm"
+                      [ngClass]="session.sessionFormat() === format ? 'btn-primary' : 'btn-ghost'"
+                      (click)="session.selectSessionFormat(format)">
+                      {{ t().sessionFormats[format] }}
+                    </button>
+                  }
+                </div>
+              </section>
+
+              <section class="setup-section card bg-base-100 border border-base-300 p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                  <div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-[0.3em] setup-section__eyebrow">{{ t().sessionSetupParametersLabel }}</div>
+                    <div class="mt-1 text-sm setup-section__subtitle">{{ session.sessionFormatSummary() }}</div>
+                  </div>
+                </div>
+
+                @switch (session.sessionFormat()) {
+                  @case ('amrap') {
+                    <div class="grid gap-4 sm:grid-cols-2">
+                      <label class="setup-field">
+                        <span>{{ t().duration }} ({{ t().sessionFormatMinutesUnit }})</span>
+                        <div class="pt-1">
+                          <input type="range" min="5" max="60" step="1" class="range range-primary w-full"
+                            [value]="session.amrapMinutes()"
+                            (input)="session.setAmrapMinutes($any($event.target).value)" />
+                          <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                            <span>5 min</span>
+                            <span class="font-extrabold text-base-content tabular-nums">{{ session.amrapMinutes() }} min</span>
+                            <span>60 min</span>
+                          </div>
+                        </div>
+                      </label>
+                      <label class="setup-field">
+                        <span>{{ t().goal }}</span>
+                        <div class="pt-1">
+                          <input type="range" min="1" max="1000" step="1" class="range range-primary w-full"
+                            [value]="session.goal()"
+                            (input)="session.setGoal(+$any($event.target).value)" />
+                          <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                            <span>1</span>
+                            <span class="font-extrabold text-base-content tabular-nums">{{ session.goal() }} reps</span>
+                            <span>1000</span>
+                          </div>
+                        </div>
+                      </label>
+                    </div>
+                  }
+                  @case ('emom') {
+                    <div class="grid gap-4 sm:grid-cols-3">
+                      <label class="setup-field">
+                        <span>{{ t().duration }} ({{ t().sessionFormatMinutesUnit }})</span>
+                        <input type="number" min="1" max="180" step="1" class="input input-bordered w-full"
+                          [value]="session.emomMinutes()"
+                          (change)="session.setEmomMinutes($any($event.target).value)" />
+                      </label>
+                      <label class="setup-field">
+                        <span>{{ t().sessionFormatWorkLabel }} ({{ t().sessionFormatSecondsUnit }})</span>
+                        <input type="number" min="1" max="59" step="1" class="input input-bordered w-full"
+                          [value]="session.emomWorkSeconds()"
+                          (change)="session.setEmomWorkSeconds($any($event.target).value)" />
+                      </label>
+                      <label class="setup-field">
+                        <span>{{ t().goal }}</span>
+                        <input type="number" min="1" max="1000" step="1" class="input input-bordered w-full"
+                          [value]="session.goal()"
+                          (change)="session.setGoal($any($event.target).value)" />
+                      </label>
+                    </div>
+                  }
+                  @case ('for-time') {
+                    <div class="grid gap-4 sm:grid-cols-2">
+                      <label class="setup-field">
+                        <span>{{ t().sessionFormatTargetRepsLabel }}</span>
+                        <div class="pt-1">
+                          <input type="range" min="1" max="1000" step="1" class="range range-primary w-full"
+                            [value]="session.forTimeTargetReps()"
+                            (input)="session.setForTimeTargetReps($any($event.target).value)" />
+                          <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                            <span>1</span>
+                            <span class="font-extrabold text-base-content tabular-nums">{{ session.forTimeTargetReps() }} reps</span>
+                            <span>1000</span>
+                          </div>
+                        </div>
+                      </label>
+                      <label class="setup-field">
+                        <span>{{ t().sessionFormatTimeCapLabel }} ({{ t().sessionFormatMinutesUnit }})</span>
+                        <input type="number" min="1" max="180" step="1" class="input input-bordered w-full"
+                          [value]="session.forTimeTimeCapMinutes()"
+                          (change)="session.setForTimeTimeCapMinutes($any($event.target).value)" />
+                      </label>
+                    </div>
+                  }
+                  @case ('tabata') {
+                    <div class="grid gap-4 sm:grid-cols-3">
+                      <label class="setup-field">
+                        <span>{{ t().sessionFormatRoundsLabel }}</span>
+                        <input type="number" min="1" max="60" step="1" class="input input-bordered w-full"
+                          [value]="session.tabataRounds()"
+                          (change)="session.setTabataRounds($any($event.target).value)" />
+                      </label>
+                      <label class="setup-field">
+                        <span>{{ t().sessionFormatWorkLabel }} ({{ t().sessionFormatSecondsUnit }})</span>
+                        <input type="number" min="1" max="60" step="1" class="input input-bordered w-full"
+                          [value]="session.tabataWorkSeconds()"
+                          (change)="session.setTabataWorkSeconds($any($event.target).value)" />
+                      </label>
+                      <label class="setup-field">
+                        <span>{{ t().sessionFormatRestLabel }} ({{ t().sessionFormatSecondsUnit }})</span>
+                        <input type="number" min="0" max="60" step="1" class="input input-bordered w-full"
+                          [value]="session.tabataRestSeconds()"
+                          (change)="session.setTabataRestSeconds($any($event.target).value)" />
+                      </label>
+                    </div>
+                  }
+                }
+              </section>
+            </div>
+
+            <div class="space-y-5">
+              <section class="setup-section card bg-base-100 border border-base-300 p-4 sm:p-5">
+                <div class="setup-section__eyebrow text-[10px] font-extrabold uppercase tracking-[0.3em]">{{ t().sessionSetupSummaryLabel }}</div>
+                <div class="setup-summary-grid mt-4 grid grid-cols-2 gap-3 text-xs">
+                  <div class="setup-summary-item">
+                    <span>{{ t().exerciseSelectLabel }}</span>
+                    <strong>{{ t().exercises[session.exerciseType()] }}</strong>
+                  </div>
+                  <div class="setup-summary-item">
+                    <span>{{ t().activeArm }}</span>
+                    <div class="join w-full mt-1">
+                      <button type="button"
+                        class="btn btn-sm join-item flex-1"
+                        [ngClass]="session.activeSide() === 'left' ? 'btn-primary' : 'btn-ghost'"
+                        (click)="session.selectSide('left')">
+                        {{ t().left }}
+                      </button>
+                      <button type="button"
+                        class="btn btn-sm join-item flex-1"
+                        [ngClass]="session.activeSide() === 'auto' ? 'btn-primary' : 'btn-ghost'"
+                        (click)="session.selectSide('auto')">
+                        {{ t().auto }}
+                      </button>
+                      <button type="button"
+                        class="btn btn-sm join-item flex-1"
+                        [ngClass]="session.activeSide() === 'right' ? 'btn-primary' : 'btn-ghost'"
+                        (click)="session.selectSide('right')">
+                        {{ t().right }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="setup-summary-item col-span-2">
+                    <span>{{ t().kettlebellCountLabel }}</span>
+                    <div class="join w-full mt-1">
+                      <button type="button"
+                        class="btn btn-sm join-item flex-1"
+                        [ngClass]="session.kettlebellCount() === 1 ? 'btn-primary' : 'btn-ghost'"
+                        (click)="session.setKettlebellCount(1)">
+                        1 KB
+                      </button>
+                      <button type="button"
+                        class="btn btn-sm join-item flex-1"
+                        [ngClass]="session.kettlebellCount() === 2 ? 'btn-primary' : 'btn-ghost'"
+                        (click)="session.setKettlebellCount(2)">
+                        2 KB
+                      </button>
+                    </div>
+                  </div>
+                  <label class="setup-summary-item col-span-2">
+                    <span>{{ t().kettlebellWeight }}</span>
+                    <div class="pt-2">
+                      <input type="range" min="2" max="48" step="1" class="range range-primary w-full"
+                        [value]="session.kettlebellKg()"
+                        (input)="session.setKettlebellKg($any($event.target).value)" />
+                      <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                        <span>2 kg</span>
+                        <span class="font-extrabold text-base-content tabular-nums">{{ session.kettlebellKg() }} kg</span>
+                        <span>48 kg</span>
+                      </div>
+                    </div>
+                  </label>
+                  <div class="setup-summary-item col-span-2">
+                    <span>{{ t().cameraViewLabel }}</span>
+                    <strong>{{ t().cameraViews[session.cameraView()] }}</strong>
+                  </div>
+                  <div class="setup-summary-item col-span-2">
+                    <span>Rec</span>
+                    <strong>{{ settings.recordingsEnabled() ? t().recordingsToggleOn : t().recordingsToggleOff }}</strong>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (session.errorMessage()) {
+    <div class="mt-5 alert alert-error text-sm">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      <span>{{ session.errorMessage() }}</span>
+    </div>
+  }
+
+  @if (cameraService.testResult(); as tr) {
+    <div class="mt-5 alert text-sm items-start"
+      [ngClass]="tr.ok ? 'alert-success' : 'alert-error'">
+      <i class="fa-solid text-base mt-0.5" [ngClass]="tr.ok ? 'fa-circle-check' : 'fa-circle-exclamation'"></i>
+      <div class="flex-1 min-w-0">
+        <div class="font-bold">{{ tr.ok ? t().cameraTestOk : t().cameraTestFail }}</div>
+        @if (tr.ok) {
+          <div class="mt-0.5 text-xs opacity-80">
+            <span class="font-semibold">{{ t().cameraDevice }}:</span> {{ tr.deviceLabel }}
+            <span class="mx-2">·</span>
+            <span class="font-semibold">{{ t().cameraResolution }}:</span> <span class="font-mono">{{ tr.resolution }}</span>
+          </div>
+        } @else {
+          <div class="mt-0.5 text-xs opacity-80">{{ tr.message }}</div>
+        }
+      </div>
+      <button type="button"
+        class="btn btn-ghost btn-xs btn-square"
+        (click)="dismissTestResult()" aria-label="Close">
+        <i class="fa-solid fa-xmark text-xs"></i>
+      </button>
+    </div>
+  }
+</section>

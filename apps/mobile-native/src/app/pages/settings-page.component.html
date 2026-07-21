@@ -1,0 +1,17 @@
+<ActionBar title="Settings"></ActionBar>
+
+<ScrollView>
+  <StackLayout class="page">
+    <StackLayout class="card">
+      <Label class="section-title" text="Settings"></Label>
+      <StackLayout class="field">
+        <Label text="Require full body visible"></Label>
+        <Button [text]="settings.requireFullBodyVisible() ? 'On' : 'Off'" (tap)="settings.toggleRequireFullBodyVisible()"></Button>
+      </StackLayout>
+      <StackLayout class="field">
+        <Label text="Count failed reps"></Label>
+        <Button [text]="settings.countFailedReps() ? 'On' : 'Off'" (tap)="settings.toggleCountFailedReps()"></Button>
+      </StackLayout>
+    </StackLayout>
+  </StackLayout>
+</ScrollView>
