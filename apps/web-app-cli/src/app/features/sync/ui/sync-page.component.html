@@ -12,8 +12,28 @@
         class="input input-bordered w-full text-sm font-mono"
         [ngModel]="sync.baseUrl()"
         (ngModelChange)="onUrlChange($event)"
-        placeholder="http://localhost:3001" />
+        placeholder="http://localhost:7071" />
       <span class="text-[11px] text-base-content/60">{{ t().syncBaseUrlHelp }}</span>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="sync-api-key" class="text-[10px] font-extrabold text-base-content/70 tracking-[0.2em] uppercase">{{ t().syncApiKeyLabel }}</label>
+      <div class="join w-full">
+        <input id="sync-api-key" [type]="showApiKey ? 'text' : 'password'"
+          class="input input-bordered join-item w-full text-sm font-mono"
+          [ngModel]="sync.apiKey()"
+          (ngModelChange)="onApiKeyChange($event)"
+          autocomplete="off"
+          placeholder="optional" />
+        <button type="button"
+          class="btn btn-outline join-item"
+          (click)="toggleApiKeyVisibility()"
+          [attr.aria-label]="showApiKey ? 'Hide API key' : 'Show API key'"
+          [title]="showApiKey ? 'Hide API key' : 'Show API key'">
+          <i class="fa-solid" [ngClass]="showApiKey ? 'fa-eye-slash' : 'fa-eye'"></i>
+        </button>
+      </div>
+      <span class="text-[11px] text-base-content/60">{{ t().syncApiKeyHelp }}</span>
     </div>
 
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">

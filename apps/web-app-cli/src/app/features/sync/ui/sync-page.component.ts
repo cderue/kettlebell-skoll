@@ -18,6 +18,7 @@ export class SyncPageComponent {
   readonly history = inject(HistoryService);
 
   readonly t = this.i18n.t;
+  showApiKey = false;
 
   formatDate(iso: string | null): string {
     if (!iso) return '—';
@@ -31,6 +32,14 @@ export class SyncPageComponent {
 
   onUrlChange(value: string): void {
     this.sync.setBaseUrl(value);
+  }
+
+  onApiKeyChange(value: string): void {
+    this.sync.setApiKey(value);
+  }
+
+  toggleApiKeyVisibility(): void {
+    this.showApiKey = !this.showApiKey;
   }
 
   trigger(): void {

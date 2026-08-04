@@ -9,3 +9,5 @@ hooks/
 *.d.ts
 .DS_Store
 Thumbs.db
+# HVE Core installation (local only)
+.hve-core/

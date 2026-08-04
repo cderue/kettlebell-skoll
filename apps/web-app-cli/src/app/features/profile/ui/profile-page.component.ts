@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { I18nService } from '../../../shared/i18n/i18n.service';
+import { SettingsService } from '../../settings/application/settings.service';
 import { ProfileService } from '../application/profile.service';
 import { Gender } from '../domain/profile';
 
@@ -13,8 +14,10 @@ import { Gender } from '../domain/profile';
 export class ProfilePageComponent {
   readonly i18n = inject(I18nService);
   readonly profileService = inject(ProfileService);
+  readonly settingsService = inject(SettingsService);
   readonly t = this.i18n.t;
   readonly profile = this.profileService.profile;
+  readonly settings = this.settingsService;
   readonly age = this.profileService.age;
   readonly bmi = this.profileService.bmi;
   readonly initials = this.profileService.initials;

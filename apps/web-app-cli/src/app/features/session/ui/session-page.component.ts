@@ -82,6 +82,7 @@ export class SessionPageComponent implements AfterViewInit, OnDestroy {
   readonly useRemoteCamera = signal(false);
   readonly remoteQrDataUrl = signal<string | null>(null);
   readonly settingsOpen = signal(false);
+  readonly setupTab = signal<'exercise' | 'equipment' | 'camera'>('exercise');
   toggleSettings(): void { this.settingsOpen.update(v => !v); }
   private remoteStreamPromise: Promise<MediaStream> | null = null;
 

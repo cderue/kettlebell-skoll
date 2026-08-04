@@ -197,21 +197,42 @@
               <div class="grid grid-cols-3 gap-3">
                 <label class="plan-field">
                   <span>{{ t().sessionFormatRoundsLabel }}</span>
-                  <input type="number" min="1" max="60" step="1" class="input input-bordered input-sm"
-                    [value]="draftTabataRounds()"
-                    (change)="draftTabataRounds.set(toNumber($any($event.target).value))" />
+                  <div class="pt-1">
+                    <input type="range" min="1" max="60" step="1" class="range range-primary range-sm"
+                      [value]="draftTabataRounds()"
+                      (input)="draftTabataRounds.set(toNumber($any($event.target).value))" />
+                    <div class="mt-1 flex items-center justify-between text-[10px] font-mono text-base-content/70">
+                      <span>1</span>
+                      <span class="font-bold text-base-content/90 tabular-nums">{{ draftTabataRounds() }}</span>
+                      <span>60</span>
+                    </div>
+                  </div>
                 </label>
                 <label class="plan-field">
                   <span>{{ t().sessionFormatWorkLabel }} ({{ t().sessionFormatSecondsUnit }})</span>
-                  <input type="number" min="1" max="60" step="1" class="input input-bordered input-sm"
-                    [value]="draftTabataWorkSeconds()"
-                    (change)="draftTabataWorkSeconds.set(toNumber($any($event.target).value))" />
+                  <div class="pt-1">
+                    <input type="range" min="1" max="60" step="1" class="range range-primary range-sm"
+                      [value]="draftTabataWorkSeconds()"
+                      (input)="draftTabataWorkSeconds.set(toNumber($any($event.target).value))" />
+                    <div class="mt-1 flex items-center justify-between text-[10px] font-mono text-base-content/70">
+                      <span>1</span>
+                      <span class="font-bold text-base-content/90 tabular-nums">{{ draftTabataWorkSeconds() }} s</span>
+                      <span>60</span>
+                    </div>
+                  </div>
                 </label>
                 <label class="plan-field">
                   <span>{{ t().sessionFormatRestLabel }} ({{ t().sessionFormatSecondsUnit }})</span>
-                  <input type="number" min="1" max="60" step="1" class="input input-bordered input-sm"
-                    [value]="draftTabataRestSeconds()"
-                    (change)="draftTabataRestSeconds.set(toNumber($any($event.target).value))" />
+                  <div class="pt-1">
+                    <input type="range" min="0" max="60" step="1" class="range range-primary range-sm"
+                      [value]="draftTabataRestSeconds()"
+                      (input)="draftTabataRestSeconds.set(toNumber($any($event.target).value))" />
+                    <div class="mt-1 flex items-center justify-between text-[10px] font-mono text-base-content/70">
+                      <span>0</span>
+                      <span class="font-bold text-base-content/90 tabular-nums">{{ draftTabataRestSeconds() }} s</span>
+                      <span>60</span>
+                    </div>
+                  </div>
                 </label>
               </div>
             }

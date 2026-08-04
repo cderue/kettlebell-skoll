@@ -210,6 +210,27 @@ describe('RepCounter half-snatch validity (arm-extended hold)', () => {
     vi.advanceTimersByTime(advanceMs);
   }
 
+  it('waits until the wrist returns to the bottom before closing a half-snatch rep', () => {
+    const rc = new RepCounter();
+    rc.setSide('right');
+    rc.setFrameHeight(FH);
+    rc.setElbowHoldMs(1000);
+    rc.setElbowAngleMin(165);
+
+    feed(rc, extendedArmPose('right', 380), 50); // bottom
+    feed(rc, extendedArmPose('right', 240), 50); // pull
+    feed(rc, extendedArmPose('right', 100), 0);  // lockout
+    feed(rc, extendedArmPose('right', 100), 400); // hold lockout long enough
+    feed(rc, extendedArmPose('right', 240), 50); // partial descent: should not close yet
+
+    expect(rc.isAttemptInProgress()).toBe(true);
+
+    feed(rc, extendedArmPose('right', 380), 0); // back to bottom — closes the rep
+
+    expect(rc.count).toBe(1);
+    expect(rc.failed).toBe(0);
+  });
+
   it('counts a valid rep when the arm stays extended overhead for >= elbowHoldMs', () => {
     const rc = new RepCounter();
     rc.setSide('right');

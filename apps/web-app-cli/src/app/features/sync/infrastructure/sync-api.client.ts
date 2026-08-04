@@ -8,22 +8,28 @@ export interface SyncResponse {
 }
 
 /**
- * Thin fetch-based client for the Node.js backend.
+ * Thin fetch-based client for the sync backend.
  * Lives in infrastructure: no business logic, no signals.
  */
 @Injectable({ providedIn: 'root' })
 export class SyncApiClient {
-  async health(baseUrl: string): Promise<boolean> {
+  async health(baseUrl: string, apiKey?: string): Promise<boolean> {
     try {
-      const res = await fetch(this.url(baseUrl, '/api/health'), { method: 'GET' });
+      const res = await fetch(this.url(baseUrl, '/api/health'), {
+        method: 'GET',
+        headers: this.headers(undefined, apiKey),
+      });
       return res.ok;
     } catch {
       return false;
     }
   }
 
-  async fetchAll(baseUrl: string): Promise<SessionRecord[]> {
-    const res = await fetch(this.url(baseUrl, '/api/sessions'), { method: 'GET' });
+  async fetchAll(baseUrl: string, apiKey?: string): Promise<SessionRecord[]> {
+    const res = await fetch(this.url(baseUrl, '/api/sessions'), {
+      method: 'GET',
+      headers: this.headers(undefined, apiKey),
+    });
     if (!res.ok) {
       throw new Error(`Fetch failed: HTTP ${res.status} ${res.statusText}`);
     }
@@ -31,10 +37,10 @@ export class SyncApiClient {
     return Array.isArray(body.sessions) ? body.sessions : [];
   }
 
-  async sync(baseUrl: string, sessions: SessionRecord[]): Promise<SyncResponse> {
+  async sync(baseUrl: string, sessions: SessionRecord[], apiKey?: string): Promise<SyncResponse> {
     const res = await fetch(this.url(baseUrl, '/api/sessions/sync'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.headers('application/json', apiKey),
       body: JSON.stringify({ sessions }),
     });
     if (!res.ok) {
@@ -46,5 +52,13 @@ export class SyncApiClient {
   private url(baseUrl: string, path: string): string {
     const trimmed = baseUrl.replace(/\/+$/, '');
     return `${trimmed}${path}`;
+  }
+
+  private headers(contentType?: string, apiKey?: string): HeadersInit {
+    const headers: Record<string, string> = {};
+    if (contentType) headers['Content-Type'] = contentType;
+    const trimmed = apiKey?.trim();
+    if (trimmed) headers['x-api-key'] = trimmed;
+    return headers;
   }
 }

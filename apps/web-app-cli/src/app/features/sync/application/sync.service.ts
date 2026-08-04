@@ -5,8 +5,9 @@ import { SyncApiClient } from '../infrastructure/sync-api.client';
 import { SyncResult } from '../domain/sync-result';
 
 const BASE_URL_KEY = 'half-snatch-sync-base-url';
+const API_KEY = 'half-snatch-sync-api-key';
 const LAST_SYNC_KEY = 'half-snatch-sync-last-at';
-const DEFAULT_BASE_URL = 'http://localhost:3001';
+const DEFAULT_BASE_URL = 'http://localhost:7071';
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error';
 
@@ -16,6 +17,7 @@ export class SyncService {
   private readonly api = inject(SyncApiClient);
 
   readonly baseUrl = signal<string>(this.loadBaseUrl());
+  readonly apiKey = signal<string>(this.loadApiKey());
   readonly status = signal<SyncStatus>('idle');
   readonly errorMessage = signal<string>('');
   readonly lastResult = signal<SyncResult | null>(null);
@@ -35,10 +37,21 @@ export class SyncService {
         else localStorage.removeItem(LAST_SYNC_KEY);
       } catch {}
     });
+    effect(() => {
+      const key = this.apiKey();
+      try {
+        if (key.trim().length) localStorage.setItem(API_KEY, key);
+        else localStorage.removeItem(API_KEY);
+      } catch {}
+    });
   }
 
   setBaseUrl(url: string): void {
     this.baseUrl.set(url);
+  }
+
+  setApiKey(value: string): void {
+    this.apiKey.set(value);
   }
 
   async sync(): Promise<void> {
@@ -48,7 +61,7 @@ export class SyncService {
     try {
       const localBefore = this.history.history();
       const localIds = new Set(localBefore.map(r => r.id));
-      const response = await this.api.sync(this.baseUrl().trim(), localBefore);
+      const response = await this.api.sync(this.baseUrl().trim(), localBefore, this.apiKey().trim());
 
       // Merge: server response is the canonical merged set. Replace local cache.
       const merged = mergeAndSort(response.sessions);
@@ -83,6 +96,14 @@ export class SyncService {
       return localStorage.getItem(LAST_SYNC_KEY);
     } catch {
       return null;
+    }
+  }
+
+  private loadApiKey(): string {
+    try {
+      return localStorage.getItem(API_KEY) || '';
+    } catch {
+      return '';
     }
   }
 }
