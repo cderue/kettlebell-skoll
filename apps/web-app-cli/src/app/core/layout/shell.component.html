@@ -44,14 +44,13 @@
                  shadow-[0_1px_0_0_rgba(255,255,255,0.08),0_4px_24px_-4px_rgba(0,0,0,0.6)]"
           style="height:56px;min-height:56px">
 
-    <a routerLink="/session" class="desktop-corner-logo hidden lg:flex" title="IKMF" aria-label="IKMF home">
+    <a routerLink="/session" class="desktop-corner-logo flex" title="kettlebell-skoll" aria-label="kettlebell-skoll home">
       <img src="ikmf-logo.png" alt="" onerror="this.style.display='none'" />
     </a>
 
-    <!-- Mobile: Hamburger left -->
     <button type="button"
       (click)="toggleDrawer()"
-      class="btn btn-ghost btn-square sm:hidden text-white/80 hover:text-white shrink-0"
+      class="hidden btn btn-ghost btn-square text-white/80 hover:text-white shrink-0"
       [attr.aria-label]="drawerOpen() ? 'Close menu' : 'Open menu'"
       [attr.aria-expanded]="drawerOpen()">
       <i [class]="drawerOpen() ? 'fa-solid fa-times text-xl' : 'fa-solid fa-bars text-xl'"></i>
@@ -61,8 +60,8 @@
     <div class="flex-1"></div>
 
     <!-- Right: Running controls + avatar + status dot -->
-    <div class="flex items-center pr-3 sm:pr-5 gap-2 shrink-0">
-      <div class="desktop-quick-actions hidden lg:flex items-center gap-1 mr-1">
+    <div class="flex items-center pr-5 gap-2 shrink-0">
+      <div class="desktop-quick-actions flex items-center gap-1 mr-1">
         <button type="button"
           class="desktop-icon-btn btn btn-ghost btn-sm btn-square"
           title="Historique recent" aria-label="Historique recent"
@@ -84,49 +83,38 @@
       @if (isSession() && session.status() === 'running') {
         <div class="flex items-center gap-1 mr-1">
           <button type="button"
-            class="btn btn-ghost btn-xs sm:btn-sm btn-square"
+            class="btn btn-ghost btn-sm btn-square"
             (click)="headerResetSession()" [title]="t().reset" [attr.aria-label]="t().reset">
             <i class="fa-solid fa-rotate-left text-xs"></i>
           </button>
           <button type="button"
-            class="btn btn-ghost btn-xs sm:btn-sm btn-square"
+            class="btn btn-ghost btn-sm btn-square"
             (click)="headerTogglePause()"
             [title]="session.paused() ? t().resume : t().pause"
             [attr.aria-label]="session.paused() ? t().resume : t().pause">
             <i class="fa-solid text-xs" [class.fa-play]="session.paused()" [class.fa-pause]="!session.paused()"></i>
           </button>
           <button type="button"
-            class="btn btn-error btn-xs sm:btn-sm btn-square"
+            class="btn btn-error btn-sm btn-square"
             (click)="headerStopSession()" [title]="t().stopSession" [attr.aria-label]="t().stopSession">
             <i class="fa-solid fa-stop text-xs"></i>
           </button>
         </div>
       } @else if (isSession()) {
         <button type="button"
-          class="btn btn-primary btn-xs sm:btn-sm mr-1 disabled:opacity-50 disabled:cursor-not-allowed"
+          class="btn btn-primary btn-sm mr-1 disabled:opacity-50 disabled:cursor-not-allowed"
           (click)="headerStartSession()"
           [disabled]="session.status() === 'loading' || cameraService.testing()"
           [title]="session.status() === 'loading' ? t().loading : t().startSession"
           [attr.aria-label]="session.status() === 'loading' ? t().loading : t().startSession">
           <i class="fa-solid text-xs" [ngClass]="session.status() === 'loading' ? 'fa-spinner fa-spin' : 'fa-play'"></i>
-          <span class="hidden sm:inline">{{ session.status() === 'loading' ? t().loading : t().startSession }}</span>
+          <span>{{ session.status() === 'loading' ? t().loading : t().startSession }}</span>
         </button>
       }
-      <!-- Avatar button -->
-      <a routerLink="/profile"
-        class="flex lg:hidden items-center justify-center w-8 h-8 rounded-full ring-2 ring-white/20 hover:ring-electric/60 transition-all overflow-hidden bg-gradient-to-br from-brand-600 to-electric/70 shrink-0"
-        [class.ring-electric]="currentUrl() === '/profile'"
-        [attr.aria-label]="t().navProfile">
-        @if (profileInitials()) {
-          <span class="text-xs font-extrabold text-white tracking-tight">{{ profileInitials() }}</span>
-        } @else {
-          <i class="fa-solid fa-user text-xs text-white"></i>
-        }
-      </a>
     </div>
 
     @if (historyPanelOpen()) {
-      <div class="history-popover hidden lg:flex" (click)="$event.stopPropagation()">
+      <div class="history-popover flex" (click)="$event.stopPropagation()">
         <div class="history-popover__header">
           <span class="history-popover__title">{{ t().recentHistory }}</span>
           @if (historyService.history().length) {
@@ -168,7 +156,7 @@
             <div class="mobile-drawer-brand__mark" aria-hidden="true">
               <img src="ikmf-logo.png" alt="" class="w-6 h-6 object-contain" onerror="this.style.display='none'" />
             </div>
-            <span class="font-display text-sm font-extrabold tracking-widest uppercase text-white">IKMF</span>
+            <span class="font-display text-sm font-extrabold tracking-widest uppercase text-white">SKOLL</span>
           </div>
           <button type="button"
             (click)="closeDrawer()"
@@ -271,37 +259,6 @@
     <router-outlet></router-outlet>
   </main>
 
-  <!-- Mobile Bottom Tab Bar (Material 3 Expressive) -->
-  <nav class="mobile-tabs m3-bottom-tabs" aria-label="Navigation principale">
-    <div class="m3-bottom-tabs__track">
-      <a routerLink="/session" routerLinkActive="active"
-        class="m3-tab-link"
-        [routerLinkActiveOptions]="{exact: true}"
-        [ngClass]="currentUrl() === '/session' ? 'm3-tab-link--active' : 'm3-tab-link--inactive'">
-        <span class="m3-tab-link__icon-wrap"><i class="fa-solid fa-person-running"></i></span>
-        <span class="m3-tab-link__label">{{ t().navSession }}</span>
-      </a>
-      <a routerLink="/history" routerLinkActive="active"
-        class="m3-tab-link"
-        [ngClass]="currentUrl() === '/history' ? 'm3-tab-link--active' : 'm3-tab-link--inactive'">
-        <span class="m3-tab-link__icon-wrap"><i class="fa-solid fa-chart-column"></i></span>
-        <span class="m3-tab-link__label">{{ t().navHistory }}</span>
-      </a>
-      <a routerLink="/plan" routerLinkActive="active"
-        class="m3-tab-link"
-        [ngClass]="currentUrl() === '/plan' ? 'm3-tab-link--active' : 'm3-tab-link--inactive'">
-        <span class="m3-tab-link__icon-wrap"><i class="fa-solid fa-calendar-days"></i></span>
-        <span class="m3-tab-link__label">{{ t().navPlan }}</span>
-      </a>
-      <a routerLink="/analysis" routerLinkActive="active"
-        class="m3-tab-link"
-        [ngClass]="currentUrl() === '/analysis' ? 'm3-tab-link--active' : 'm3-tab-link--inactive'">
-        <span class="m3-tab-link__icon-wrap"><i class="fa-solid fa-chart-line"></i></span>
-        <span class="m3-tab-link__label">{{ t().navAnalysis }}</span>
-      </a>
-    </div>
-  </nav>
-
 </div>
 } @else {
   <main class="min-h-dvh bg-black text-white flex items-center justify-center p-6">
@@ -311,7 +268,7 @@
           <i class="fa-solid fa-mobile-screen-button text-white text-xl"></i>
         </div>
         <div>
-          <h1 class="font-display text-xl font-extrabold leading-tight">IKMF Half Snatch</h1>
+          <h1 class="font-display text-xl font-extrabold leading-tight">kettlebell-skoll</h1>
           <p class="text-xs text-white/70">{{ lang() === 'fr' ? 'Version mobile via application' : 'Mobile version via app' }}</p>
         </div>
       </div>

@@ -16,6 +16,7 @@ export type ExerciseType =
   | 'lunges';
 
 export const ALL_CAMERA_VIEWS: readonly CameraView[] = ['front', 'profile'];
+export const DEFAULT_CAMERA_VIEW: CameraView = 'front';
 export const ALL_EXERCISE_TYPES: readonly ExerciseType[] = [
   'half-snatch',
   'swing',

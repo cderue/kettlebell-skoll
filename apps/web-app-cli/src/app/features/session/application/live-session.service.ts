@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { RepCounter, RepPhase } from '@demo-workspace-cliwrap/shared-core';
 import { ActiveSide } from '../../../shared/domain/active-side';
 import { CameraView } from '../../../shared/domain/camera-view';
 import { ExerciseType } from '../../../shared/domain/exercise-type';
@@ -7,8 +8,6 @@ import { SessionRecord } from '../../history/domain/session-record';
 import { ProfileService } from '../../profile/application/profile.service';
 import { SettingsService } from '../../settings/application/settings.service';
 import { DEFAULT_SESSION_PREFERENCES, SessionPreferencesRepository } from '../infrastructure/session-preferences.repository';
-import { RepCounter } from '../domain/rep-counter';
-import { RepPhase } from '../domain/rep-phase';
 import { AudioCueService } from '../infrastructure/audio-cue.service';
 
 export type AppStatus = 'idle' | 'loading' | 'running' | 'error';

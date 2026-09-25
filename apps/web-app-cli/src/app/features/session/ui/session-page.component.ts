@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RepCounter, RepPhase } from '@demo-workspace-cliwrap/shared-core';
 import { ActiveSide } from '../../../shared/domain/active-side';
 import { ExerciseType } from '../../../shared/domain/exercise-type';
 import { I18nService } from '../../../shared/i18n/i18n.service';
@@ -18,8 +19,6 @@ import { RemoteCameraService } from '../application/remote-camera.service';
 import { VideoRecorderService } from '../../recordings/application/video-recorder.service';
 import { SettingsService } from '../../settings/application/settings.service';
 import { PoseDetectionService, PoseKeypoint } from '../infrastructure/pose-detection.service';
-import { RepCounter } from '../domain/rep-counter';
-import { RepPhase } from '../domain/rep-phase';
 
 const SKELETON_CONNECTIONS: [string, string][] = [
   ['left_shoulder', 'right_shoulder'],

@@ -3,14 +3,16 @@
 <ScrollView>
   <StackLayout class="page">
     <StackLayout class="card">
-      <Label class="section-title" text="Settings"></Label>
+      <Label class="eyebrow" text="Rep detection"></Label>
+      <Label class="title" text="Counting rules"></Label>
+      <Label class="muted" text="Choose how strict the session counter should be."></Label>
       <StackLayout class="field">
-        <Label text="Require full body visible"></Label>
-        <Button [text]="settings.requireFullBodyVisible() ? 'On' : 'Off'" (tap)="settings.toggleRequireFullBodyVisible()"></Button>
+        <Label class="field-label" text="REQUIRE FULL BODY VISIBLE"></Label>
+        <Button [class.active]="settings.requireFullBodyVisible()" [text]="settings.requireFullBodyVisible() ? 'ON' : 'OFF'" (tap)="settings.toggleRequireFullBodyVisible()"></Button>
       </StackLayout>
       <StackLayout class="field">
-        <Label text="Count failed reps"></Label>
-        <Button [text]="settings.countFailedReps() ? 'On' : 'Off'" (tap)="settings.toggleCountFailedReps()"></Button>
+        <Label class="field-label" text="COUNT FAILED REPS"></Label>
+        <Button [class.active]="settings.countFailedReps()" [text]="settings.countFailedReps() ? 'ON' : 'OFF'" (tap)="settings.toggleCountFailedReps()"></Button>
       </StackLayout>
     </StackLayout>
   </StackLayout>

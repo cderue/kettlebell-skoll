@@ -1,33 +1,56 @@
 <ActionBar title="Home"></ActionBar>
 
 <ScrollView>
-  <StackLayout class="page">
-    <StackLayout class="card">
-      <Label class="muted" [text]="greeting()"></Label>
-      <Label class="title" text="Ready to train"></Label>
-      <Label [text]="history.totalReps() + ' reps recorded · ' + history.averageRate() + ' reps/min avg'"></Label>
+  <StackLayout class="home-page">
+    <StackLayout class="home-header">
+      <Label class="home-eyebrow" [text]="greeting()"></Label>
+      <Label class="home-title" text="Prêt à t'entraîner ?"></Label>
+      <Label class="home-subtitle" text="Ta prochaine série commence ici."></Label>
     </StackLayout>
 
-    <StackLayout class="card">
-      <Label class="section-title" text="Current session preset"></Label>
-      <Label [text]="prefs.sessionFormat() | uppercase"></Label>
-      <Label [text]="prefs.goal() + ' reps target'"></Label>
+    <Button class="home-primary-cta" text="COMMENCER LA SESSION" (tap)="go('/session')"></Button>
+
+    <StackLayout class="home-divider"></StackLayout>
+
+    <StackLayout class="home-section">
+      <Label class="home-section-label" text="VOLUME TOTAL"></Label>
+      <GridLayout columns="*,*">
+        <StackLayout col="0">
+          <Label class="home-stat-value" [text]="history.totalReps() + ''"></Label>
+          <Label class="home-stat-label" text="REPS CUMULÉES"></Label>
+        </StackLayout>
+        <StackLayout col="1">
+          <Label class="home-stat-value" [text]="history.averageRate() + ''"></Label>
+          <Label class="home-stat-label" text="REPS / MIN MOY."></Label>
+        </StackLayout>
+      </GridLayout>
     </StackLayout>
 
-    <StackLayout class="card">
-      <Label class="section-title" text="Quick actions"></Label>
-      <Button text="Start session" (tap)="go('/session')"></Button>
-      <Button text="Open history" (tap)="go('/history')"></Button>
-      <Button text="Edit profile" (tap)="go('/profile')"></Button>
+    <StackLayout class="home-divider"></StackLayout>
+
+    <StackLayout class="home-section">
+      <Label class="home-section-label" text="PRESET ACTUEL"></Label>
+      <Label class="home-preset-name" [text]="prefs.sessionFormat() | uppercase"></Label>
+      <Label class="home-preset-detail" [text]="prefs.goal() + ' reps visées'"></Label>
     </StackLayout>
 
-    <StackLayout class="card">
-      <Label class="section-title" text="Recent history"></Label>
-      <Label *ngIf="history.recent().length === 0" text="No sessions yet."></Label>
-      <StackLayout *ngFor="let record of history.recent()" class="row">
-        <Label [text]="record.date | date:'short'"></Label>
-        <Label [text]="record.reps + ' reps'"></Label>
-      </StackLayout>
+    <StackLayout class="home-divider"></StackLayout>
+
+    <StackLayout class="home-section">
+      <Label class="home-section-label" text="ACTIVITÉ RÉCENTE"></Label>
+      <Label *ngIf="history.recent().length === 0" class="home-subtitle" text="Pas encore de séance. La première apparaîtra ici."></Label>
+      <GridLayout *ngFor="let record of history.recent()" columns="*,auto" class="home-row">
+        <Label col="0" class="home-row-date" [text]="record.date | date:'short'"></Label>
+        <Label col="1" class="home-row-reps" [text]="record.reps + ' reps'"></Label>
+      </GridLayout>
+      <Button class="home-link-button" text="VOIR TOUT L'HISTORIQUE" (tap)="go('/history')"></Button>
+    </StackLayout>
+
+    <StackLayout class="home-divider"></StackLayout>
+
+    <StackLayout class="home-section">
+      <Label class="home-section-label" text="COMPTE"></Label>
+      <Button class="home-link-button" text="MODIFIER LE PROFIL" (tap)="go('/profile')"></Button>
     </StackLayout>
   </StackLayout>
 </ScrollView>

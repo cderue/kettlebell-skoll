@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RepCounter } from './rep-counter';
-import { PoseKeypoint } from './keypoint';
-import { SCORE_THRESHOLD } from './rep-phase';
+import { PoseKeypoint } from '../../../../../../../libs/shared-core/src/lib/keypoint';
+import { RepCounter } from '../../../../../../../libs/shared-core/src/lib/rep-counter';
+import { SCORE_THRESHOLD } from '../../../../../../../libs/shared-core/src/lib/rep-phase';
 
 const FH = 480;
 
@@ -254,6 +254,95 @@ describe('RepCounter half-snatch validity (arm-extended hold)', () => {
 
     expect(rc.count).toBe(1);
     expect(rc.failed).toBe(0);
+  });
+
+  it('counts a valid rep when the arm stays locked overhead long enough and never descends', () => {
+    const rc = new RepCounter();
+    rc.setSide('right');
+    rc.setFrameHeight(FH);
+    rc.setElbowHoldMs(1000);
+    rc.setElbowAngleMin(165);
+
+    feed(rc, extendedArmPose('right', 380), 50);
+    feed(rc, extendedArmPose('right', 240), 50);
+    feed(rc, extendedArmPose('right', 100), 0);
+
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 100), 0);
+
+    expect(rc.count).toBe(1);
+    expect(rc.failed).toBe(0);
+    expect(rc.isAttemptInProgress()).toBe(false);
+  });
+
+  it('does not count extra reps from small overhead movement after lockout is counted', () => {
+    const rc = new RepCounter();
+    rc.setSide('right');
+    rc.setFrameHeight(FH);
+    rc.setElbowHoldMs(1000);
+    rc.setElbowAngleMin(165);
+
+    feed(rc, extendedArmPose('right', 380), 50);
+    feed(rc, extendedArmPose('right', 240), 50);
+    feed(rc, extendedArmPose('right', 100), 0);
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 105), 400);
+    feed(rc, extendedArmPose('right', 95), 400);
+    feed(rc, extendedArmPose('right', 100), 0);
+
+    expect(rc.count).toBe(1);
+    expect(rc.failed).toBe(0);
+
+    feed(rc, extendedArmPose('right', 115), 500);
+    feed(rc, extendedArmPose('right', 95), 500);
+    feed(rc, extendedArmPose('right', 110), 500);
+
+    expect(rc.count).toBe(1);
+    expect(rc.failed).toBe(0);
+
+    feed(rc, extendedArmPose('right', 380), 0);
+    expect(rc.count).toBe(1);
+    expect(rc.failed).toBe(0);
+    expect(rc.isAttemptInProgress()).toBe(false);
+  });
+
+  it('does not double-count a single continuous overhead hold when a single noisy frame briefly misreads the wrist as back at the bottom', () => {
+    const rc = new RepCounter();
+    rc.setSide('right');
+    rc.setFrameHeight(FH);
+    rc.setElbowHoldMs(1000);
+    rc.setElbowAngleMin(165);
+
+    feed(rc, extendedArmPose('right', 380), 50);
+    feed(rc, extendedArmPose('right', 240), 50);
+    feed(rc, extendedArmPose('right', 100), 0);
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 100), 0); // hold completes → count = 1
+
+    expect(rc.count).toBe(1);
+
+    // A single occluded/noisy frame momentarily reads the wrist near the
+    // bottom zone (e.g. tracking glitch), then immediately back overhead.
+    feed(rc, extendedArmPose('right', 330), 0);
+    feed(rc, extendedArmPose('right', 100), 0);
+
+    // The lifter never actually moved — arm stays locked overhead for
+    // another full hold window. This must NOT count a second rep.
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 100), 400);
+    feed(rc, extendedArmPose('right', 100), 0);
+
+    expect(rc.count).toBe(1);
+    expect(rc.failed).toBe(0);
+
+    // Genuinely returning to the bottom afterwards still closes cleanly.
+    feed(rc, extendedArmPose('right', 380), 0);
+    expect(rc.isAttemptInProgress()).toBe(false);
   });
 
   it('marks the rep as failed when the wrist reaches overhead but the arm stays bent', () => {

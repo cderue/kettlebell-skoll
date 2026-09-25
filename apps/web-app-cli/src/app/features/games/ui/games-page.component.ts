@@ -9,10 +9,9 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { PoseKeypoint, RepCounter } from '@demo-workspace-cliwrap/shared-core';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 import { CameraService } from '../../session/application/camera.service';
-import { RepCounter } from '../../session/domain/rep-counter';
-import { PoseKeypoint } from '../../session/domain/keypoint';
 import { AudioCueService } from '../../session/infrastructure/audio-cue.service';
 import { SettingsService } from '../../settings/application/settings.service';
 import { MultiPoseDetectionService } from '../infrastructure/multi-pose-detection.service';

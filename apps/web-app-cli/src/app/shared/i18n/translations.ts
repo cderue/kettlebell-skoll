@@ -1,6 +1,6 @@
 import { Lang } from '../domain/lang';
 import { ActiveSide } from '../domain/active-side';
-import { RepPhase } from '../../features/session/domain/rep-phase';
+import { RepPhase } from '@demo-workspace-cliwrap/shared-core';
 
 export interface Translations {
   subtitle: string;
