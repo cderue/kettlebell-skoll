@@ -1,27 +1,27 @@
 {
-  "name": "web-app-cli",
+  "name": "angular",
   "$schema": "../../node_modules/@angular/cli/schemas/project.json",
   "projectType": "app",
-  "sourceRoot": "apps/web-app-cli/src",
+  "sourceRoot": "apps/angular/src",
   "targets": {
     "build": {
       "executor": "@angular-devkit/build-angular:browser",
       "options": {
-        "outputPath": "dist/apps/web-app-cli",
-        "index": "apps/web-app-cli/src/index.html",
-        "main": "apps/web-app-cli/src/main.ts",
+        "outputPath": "dist/apps/angular",
+        "index": "apps/angular/src/index.html",
+        "main": "apps/angular/src/main.ts",
         "serviceWorker": true,
-        "ngswConfigPath": "apps/web-app-cli/ngsw-config.json",
-        "tsConfig": "apps/web-app-cli/tsconfig.app.json",
+        "ngswConfigPath": "apps/angular/ngsw-config.json",
+        "tsConfig": "apps/angular/tsconfig.app.json",
         "polyfills": [
           "zone.js"
         ],
         "assets": [
-          "apps/web-app-cli/src/manifest.webmanifest",
-          "apps/web-app-cli/src/assets"
+          "apps/angular/src/manifest.webmanifest",
+          "apps/angular/src/assets"
         ],
         "styles": [
-          "apps/web-app-cli/src/styles.scss"
+          "apps/angular/src/styles.scss"
         ],
         "scripts": []
       }
