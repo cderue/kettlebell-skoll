@@ -2,10 +2,13 @@
   "name": "demo-workspace-cliwrap",
   "version": "0.0.1",
   "private": true,
+  "workspaces": [
+    "apps/nativescript"
+  ],
   "scripts": {
-    "prepare:android-mobile": "npm --prefix apps/nativescript run prepare:android",
-    "build:android-mobile": "npm --prefix apps/nativescript run build:android",
-    "run:android-mobile": "npm --prefix apps/nativescript run android"
+    "prepare:android-mobile": "npm run prepare:android --workspace=apps/nativescript",
+    "build:android-mobile": "npm run build:android --workspace=apps/nativescript",
+    "run:android-mobile": "npm run android --workspace=apps/nativescript"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^17.3.17",
