@@ -1,8 +1,8 @@
 {
-  "name": "mobile-native",
+  "name": "nativescript",
   "$schema": "../../node_modules/@angular/cli/schemas/project.json",
   "projectType": "application",
-  "sourceRoot": "apps/mobile-native/src",
+  "sourceRoot": "apps/nativescript/src",
   "prefix": "app",
   "targets": {
     "lint": {

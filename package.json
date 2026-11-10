@@ -3,13 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "start:web-app-cli": "node ../bin/sculpt.js run web-app-cli",
-    "prepare:android-mobile": "npm --prefix apps/mobile-native run prepare:android",
-    "build:android-mobile": "npm --prefix apps/mobile-native run build:android",
-    "run:android-mobile": "npm --prefix apps/mobile-native run android",
-    "graph": "sculpt graph",
-    "affected": "sculpt graph --affected",
-    "lint": "sculpt lint"
+    "prepare:android-mobile": "npm --prefix apps/nativescript run prepare:android",
+    "build:android-mobile": "npm --prefix apps/nativescript run build:android",
+    "run:android-mobile": "npm --prefix apps/nativescript run android"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^17.3.17",

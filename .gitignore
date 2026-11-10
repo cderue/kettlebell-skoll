@@ -2,7 +2,6 @@ node_modules/
 dist/
 tmp/
 .angular/
-.sculpt/
 platforms/
 hooks/
 *.js.map

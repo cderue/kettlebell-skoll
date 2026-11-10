@@ -19,7 +19,7 @@
     "baseUrl": ".",
     "paths": {
       "@demo-workspace-cliwrap/shared-core": ["libs/shared-core/src/index.ts"],
-      "@demo-workspace-cliwrap/mobile-native/*": ["apps/mobile-native/src/app/*"]
+      "@demo-workspace-cliwrap/nativescript/*": ["apps/nativescript/src/app/*"]
     }
   },
   "exclude": [

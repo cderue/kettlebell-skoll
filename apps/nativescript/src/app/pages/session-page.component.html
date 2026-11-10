@@ -2,7 +2,7 @@
 
 <ScrollView>
   <StackLayout class="page">
-    <StackLayout class="card">
+    <StackLayout class="card" *ngIf="status() === 'ready'">
       <Label class="section-title" text="Session setup"></Label>
 
       <StackLayout class="field">
@@ -36,6 +36,32 @@
       </StackLayout>
 
       <Label class="muted" [text]="summary()"></Label>
+      <Label [text]="prescription()"></Label>
+      <Label [text]="'Total duration: ' + formatDuration(targetSeconds())"></Label>
+      <Button text="Start workout" (tap)="startSession()"></Button>
+    </StackLayout>
+
+    <StackLayout class="card" *ngIf="status() === 'running' || status() === 'paused'">
+      <Label class="section-title" [text]="intervalLabel()"></Label>
+      <Label class="title" [text]="formatDuration(remainingSeconds())"></Label>
+      <Label class="muted" [text]="'Interval: ' + formatDuration(intervalRemainingSeconds())"></Label>
+      <Label [text]="summary()"></Label>
+      <Label class="title" [text]="reps() + ' reps'"></Label>
+      <StackLayout class="segmented">
+        <Button text="- Rep" [isEnabled]="reps() > 0 && status() === 'running'" (tap)="removeRep()"></Button>
+        <Button text="+ Rep" [isEnabled]="status() === 'running'" (tap)="addRep()"></Button>
+      </StackLayout>
+      <Button *ngIf="status() === 'running'" text="Pause" (tap)="pauseSession()"></Button>
+      <Button *ngIf="status() === 'paused'" text="Resume" (tap)="startSession()"></Button>
+      <Button text="Finish session" (tap)="finishSession()"></Button>
+    </StackLayout>
+
+    <StackLayout class="card" *ngIf="status() === 'finished'">
+      <Label class="section-title" text="Session saved"></Label>
+      <Label class="title" [text]="reps() + ' reps'"></Label>
+      <Label [text]="formatDuration(elapsedSeconds()) + ' · ' + summary()"></Label>
+      <Button text="Start another session" (tap)="startNewSession()"></Button>
+      <Button text="View history" (tap)="openHistory()"></Button>
     </StackLayout>
   </StackLayout>
 </ScrollView>

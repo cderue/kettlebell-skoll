@@ -55,7 +55,7 @@ function Invoke-Az {
 }
 
 $appRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$buildRoot = Join-Path $appRoot "dist/web-app-cli"
+$buildRoot = Join-Path $appRoot "dist/angular"
 $browserOutput = Join-Path $buildRoot "browser"
 $deployOutput = $browserOutput
 
