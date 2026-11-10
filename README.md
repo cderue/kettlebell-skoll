@@ -45,7 +45,7 @@ The mobile app provides workout setup and manual session tracking, plus access t
 
 ## Run the Web App
 
-From the repository root:
+The root npm workspace installs dependencies for the Angular web app and the NativeScript app. From the repository root:
 
 ```bash
 npm ci
