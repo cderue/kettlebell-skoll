@@ -1,0 +1,57 @@
+@page "/remote/{HostId}"
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Remote Camera | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">REMOTE DEVICE / CAMERA</span><h1>Share this camera</h1><p>Connect to the active workout camera host.</p></div></section>
+
+<section class="recording-layout">
+    <div class="camera-stage recording-preview">
+        <video id="remote-camera" class="camera-preview" autoplay playsinline muted></video>
+        @if (connected) { <div class="camera-overlay"><span class="live-dot"></span> SHARING CAMERA</div> }
+    </div>
+    <aside class="session-summary">
+        <span class="eyebrow">HOST / @HostId</span>
+        <h2>@(connected ? "Camera connected" : "Ready to connect")</h2>
+        <p>Allow camera access, then leave this page open while the workout is running.</p>
+        <label class="field"><span>Camera</span><select @bind="facing"><option value="environment">Back camera</option><option value="user">Front camera</option></select></label>
+        @if (!string.IsNullOrWhiteSpace(error)) { <p class="sync-message is-error">@error</p> }
+        @if (connected)
+        {
+            <button class="button button-danger button-start" @onclick="DisconnectAsync">Stop sharing</button>
+        }
+        else
+        {
+            <button class="button button-primary button-start" @onclick="ConnectAsync" disabled="@connecting">@(connecting ? "Connecting…" : "Connect camera")</button>
+        }
+    </aside>
+</section>
+
+@code {
+    [Parameter] public string HostId { get; set; } = "";
+    private string facing = "environment";
+    private string error = "";
+    private bool connected;
+    private bool connecting;
+
+    private async Task ConnectAsync()
+    {
+        connecting = true;
+        error = "";
+        try
+        {
+            await JS.InvokeVoidAsync("skollRemoteCamera.connectSender", "remote-camera", HostId, facing);
+            connected = true;
+        }
+        catch (JSException ex) { error = ex.Message; }
+        finally { connecting = false; }
+    }
+
+    private async Task DisconnectAsync()
+    {
+        await JS.InvokeVoidAsync("skollRemoteCamera.stopSender", "remote-camera");
+        connected = false;
+    }
+
+    public async ValueTask DisposeAsync() => await JS.InvokeVoidAsync("skollRemoteCamera.stopSender", "remote-camera");
+}

@@ -1,0 +1,190 @@
+@page "/sync"
+@inject HttpClient Http
+@inject WorkoutStore Store
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<PageTitle>Sync | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">TOOLS / REMOTE SERVICE</span><h1>Session sync</h1><p>Merge local workouts with your session API.</p></div></section>
+
+<section class="setup-panel sync-panel">
+    <label class="field field-card"><span>API base URL</span><input type="url" @bind="baseUrl" placeholder="http://localhost:3001" /></label>
+    <div class="sync-controls">
+        <button class="button button-secondary" @onclick="LoadAuthenticationAsync" disabled="@busy">Load sign-in options</button>
+        @if (authMode == "StaticWebApps")
+        {
+            <button class="button button-secondary" @onclick='() => StaticSignIn("aad")'>Sign in with Microsoft</button>
+            <button class="button button-secondary" @onclick='() => StaticSignIn("github")'>Sign in with GitHub</button>
+            <button class="button button-secondary" @onclick="StaticSignOut">Sign out</button>
+        }
+    </div>
+    @if (authMode == "OpenIddict")
+    {
+        <label class="field field-card"><span>Email</span><input type="email" autocomplete="username" @bind="email" /></label>
+        <label class="field field-card"><span>Password</span><input type="password" autocomplete="current-password" @bind="password" /></label>
+        <div class="sync-buttons">
+            <button class="button button-secondary" @onclick="SignInAsync" disabled="@busy">Sign in</button>
+            <button class="button button-secondary" @onclick="RegisterAsync" disabled="@busy">Create account</button>
+            <button class="button button-secondary" @onclick="SignOutAsync" disabled="@busy">Sign out</button>
+        </div>
+    }
+    <p class="help-copy">The service must expose <code>/api/health</code>, <code>/api/sessions</code>, and <code>/api/sessions/sync</code>.</p>
+    <div class="history-summary sync-summary">
+        <div><span>LOCAL</span><strong>@localCount</strong></div>
+        <div><span>PUSHED</span><strong>@pushed</strong></div>
+        <div><span>PULLED</span><strong>@pulled</strong></div>
+        <div><span>REMOTE TOTAL</span><strong>@(remoteTotal?.ToString() ?? "—")</strong></div>
+    </div>
+    <div class="sync-controls">
+        <p class="help-copy">Last sync: @(lastSyncAt?.ToLocalTime().ToString("MMM d, yyyy · HH:mm") ?? "Never")</p>
+        <div class="sync-buttons">
+            <button class="button button-secondary" @onclick="CheckHealthAsync" disabled="@busy">Check API</button>
+            <button class="button button-primary" @onclick="SyncAsync" disabled="@busy">@(busy ? "Syncing…" : "Sync now")</button>
+        </div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(message)) { <p class="sync-message @(hasError ? "is-error" : "")" role="status">@message</p> }
+</section>
+
+@code {
+    private const string BaseUrlKey = "half-snatch-sync-base-url";
+    private const string LastSyncKey = "half-snatch-sync-last-at";
+    private string baseUrl = "";
+    private string authMode = "";
+    private string email = "";
+    private string password = "";
+    private int localCount;
+    private int pushed;
+    private int pulled;
+    private int? remoteTotal;
+    private DateTimeOffset? lastSyncAt;
+    private bool busy;
+    private bool hasError;
+    private string message = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = await Store.LoadStateAsync(BaseUrlKey, Navigation.BaseUri.TrimEnd('/'));
+        try { await JS.InvokeVoidAsync("skollAuth.completeSignIn"); }
+        catch (JSException ex) { message = ex.Message; hasError = true; }
+        var savedDate = await Store.LoadStateAsync<string?>(LastSyncKey, null);
+        if (DateTimeOffset.TryParse(savedDate, out var parsed)) lastSyncAt = parsed;
+        localCount = (await Store.LoadAsync()).Count;
+    }
+
+    private async Task LoadAuthenticationAsync()
+    {
+        if (!TryBuildUri("/api/auth/config", out _)) return;
+        busy = true;
+        try
+        {
+            var config = await JS.InvokeAsync<AuthenticationConfig>("skollAuth.getConfig", baseUrl.Trim());
+            authMode = config.Mode;
+            message = authMode == "Identity" ? "This API uses legacy Identity authentication." : "";
+            hasError = false;
+        }
+        catch (JSException ex) { authMode = ""; message = ex.Message; hasError = true; }
+        finally { busy = false; }
+    }
+
+    private async Task SignInAsync()
+    {
+        busy = true;
+        try
+        {
+            await Store.SaveStateAsync(BaseUrlKey, baseUrl.Trim());
+            await JS.InvokeVoidAsync("skollAuth.signIn", baseUrl.Trim(), email, password);
+        }
+        catch (JSException ex) { message = ex.Message; hasError = true; }
+        finally { password = ""; busy = false; }
+    }
+
+    private async Task SignOutAsync()
+    {
+        try { await JS.InvokeVoidAsync("skollAuth.signOut", baseUrl.Trim()); message = "Signed out."; hasError = false; }
+        catch (JSException ex) { message = ex.Message; hasError = true; }
+    }
+
+    private async Task RegisterAsync()
+    {
+        busy = true;
+        try
+        {
+            await JS.InvokeVoidAsync("skollAuth.register", baseUrl.Trim(), email, password);
+            message = "Account created. Sign in to continue.";
+            hasError = false;
+        }
+        catch (JSException ex) { message = ex.Message; hasError = true; }
+        finally { password = ""; busy = false; }
+    }
+
+    private void StaticSignIn(string provider) => Navigation.NavigateTo($"/.auth/login/{provider}?post_login_redirect_uri=%2Fsync", true);
+    private void StaticSignOut() => Navigation.NavigateTo("/.auth/logout?post_logout_redirect_uri=%2Fsync", true);
+
+    private async Task CheckHealthAsync()
+    {
+        if (!TryBuildUri("/api/health", out var uri)) return;
+        busy = true;
+        hasError = false;
+        try
+        {
+            using var response = await Http.GetAsync(uri);
+            message = response.IsSuccessStatusCode ? "API is reachable." : $"API returned HTTP {(int)response.StatusCode}.";
+            hasError = !response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) { message = ex.Message; hasError = true; }
+        finally { busy = false; }
+    }
+
+    private async Task SyncAsync()
+    {
+        if (!TryBuildUri("/api/sessions/sync", out var uri)) return;
+        busy = true;
+        hasError = false;
+        message = "";
+        try
+        {
+            await Store.SaveStateAsync(BaseUrlKey, baseUrl.Trim());
+            var local = await Store.LoadAsync();
+            var localIds = local.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+            var config = await JS.InvokeAsync<AuthenticationConfig>("skollAuth.getConfig", baseUrl.Trim());
+            using var request = new HttpRequestMessage(HttpMethod.Post, uri) { Content = JsonContent.Create(new { sessions = local }) };
+            request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);
+            if (config.Mode == "OpenIddict")
+            {
+                var token = await JS.InvokeAsync<string?>("skollAuth.token", baseUrl.Trim());
+                if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException("Sign in before synchronizing.");
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            }
+            using var response = await Http.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadFromJsonAsync<SyncResponse>() ?? new SyncResponse();
+            var merged = result.Sessions.GroupBy(item => item.Id, StringComparer.Ordinal).Select(group => group.First()).OrderByDescending(item => item.Date).Take(50).ToList();
+            pulled = merged.Count(item => !localIds.Contains(item.Id));
+            pushed = result.Pushed;
+            remoteTotal = result.Total;
+            localCount = merged.Count;
+            await Store.ReplaceAsync(merged);
+            lastSyncAt = DateTimeOffset.UtcNow;
+            await Store.SaveStateAsync(LastSyncKey, lastSyncAt.Value.ToString("O"));
+            message = "Sessions synchronized.";
+        }
+        catch (Exception ex) { message = ex.Message; hasError = true; }
+        finally { busy = false; }
+    }
+
+    private bool TryBuildUri(string path, out Uri uri)
+    {
+        var value = $"{baseUrl.Trim().TrimEnd('/')}{path}";
+        if (Uri.TryCreate(value, UriKind.Absolute, out var parsed) && (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps))
+        {
+            uri = parsed;
+            return true;
+        }
+        uri = new Uri("http://localhost");
+        message = "Enter a valid http or https API URL.";
+        hasError = true;
+        return false;
+    }
+
+    private sealed record AuthenticationConfig(string Mode);
+}

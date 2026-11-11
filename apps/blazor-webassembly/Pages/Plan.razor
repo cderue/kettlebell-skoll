@@ -1,0 +1,122 @@
+@page "/plan"
+@inject WorkoutStore Store
+
+<PageTitle>Training Plan | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">TRAINING / WEEKLY SCHEDULE</span><h1>Training plan</h1><p>Plan one workout for each training day. Your schedule is saved in this browser.</p></div></section>
+
+<div class="plan-layout">
+    <section class="setup-panel">
+        <div class="section-heading"><span>01</span><h2>Add a planned session</h2></div>
+        <div class="field-grid">
+            <label class="field field-card"><span>Day</span><select class="select select-bordered w-full" @bind="selectedDay">@for (var index = 0; index < Days.Length; index++) { <option value="@index">@Days[index]</option> }</select></label>
+            <div class="field field-card"><span>Format</span><div class="format-selector" role="group" aria-label="Planned workout format">
+                <button type="button" class="btn btn-sm @(selectedFormat == "amrap" ? "btn-primary" : "btn-ghost")" aria-pressed="@(selectedFormat == "amrap" ? "true" : "false")" @onclick="SelectAmrap">AMRAP</button>
+                <button type="button" class="btn btn-sm @(selectedFormat == "emom" ? "btn-primary" : "btn-ghost")" aria-pressed="@(selectedFormat == "emom" ? "true" : "false")" @onclick="SelectEmom">EMOM</button>
+                <button type="button" class="btn btn-sm @(selectedFormat == "for-time" ? "btn-primary" : "btn-ghost")" aria-pressed="@(selectedFormat == "for-time" ? "true" : "false")" @onclick="SelectForTime">FOR TIME</button>
+                <button type="button" class="btn btn-sm @(selectedFormat == "tabata" ? "btn-primary" : "btn-ghost")" aria-pressed="@(selectedFormat == "tabata" ? "true" : "false")" @onclick="SelectTabata">TABATA</button>
+            </div></div>
+            @if (selectedFormat == "amrap")
+            {
+                <label class="field field-card"><span>Duration (minutes)</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="AMRAP duration in minutes" @bind="amrapMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@amrapMinutes min</strong><span>180 min</span></div></div></label>
+            }
+            else if (selectedFormat == "emom")
+            {
+                <label class="field field-card"><span>Duration (minutes)</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="EMOM duration in minutes" @bind="emomMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@emomMinutes min</strong><span>180 min</span></div></div></label>
+                <label class="field field-card"><span>Work each minute (seconds)</span><div class="range-control"><input type="range" min="1" max="59" step="1" class="range range-xs range-primary" aria-label="EMOM work interval in seconds" @bind="emomWorkSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 sec</span><strong>@emomWorkSeconds sec</strong><span>59 sec</span></div></div></label>
+            }
+            else if (selectedFormat == "for-time")
+            {
+                <label class="field field-card"><span>Target reps</span><div class="range-control"><input type="range" min="1" max="1000" step="1" class="range range-xs range-primary" aria-label="Target repetitions" @bind="forTimeTargetReps" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@forTimeTargetReps reps</strong><span>1000</span></div></div></label>
+                <label class="field field-card"><span>Time cap (minutes)</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="FOR TIME time cap in minutes" @bind="forTimeTimeCapMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@forTimeTimeCapMinutes min</strong><span>180 min</span></div></div></label>
+            }
+            else
+            {
+                <label class="field field-card"><span>Rounds</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata rounds" @bind="tabataRounds" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@tabataRounds rounds</strong><span>60</span></div></div></label>
+                <label class="field field-card"><span>Work (seconds)</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata work interval in seconds" @bind="tabataWorkSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 sec</span><strong>@tabataWorkSeconds sec</strong><span>60 sec</span></div></div></label>
+                <label class="field field-card field-wide"><span>Rest (seconds)</span><div class="range-control"><input type="range" min="0" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata rest interval in seconds" @bind="tabataRestSeconds" @bind:event="oninput" /><div class="range-labels"><span>0 sec</span><strong>@tabataRestSeconds sec</strong><span>60 sec</span></div></div></label>
+            }
+            <label class="field field-wide field-card"><span>Note</span><input @bind="note" maxlength="120" placeholder="Movement focus, target, or reminder" /></label>
+        </div>
+        <button class="btn btn-primary button-start" @onclick="AddAsync">Add to plan <span aria-hidden="true">→</span></button>
+    </section>
+
+    <section class="data-panel">
+        <div class="data-panel-heading"><h2>This week</h2><span class="eyebrow">MONDAY FIRST</span></div>
+        @foreach (var day in Enumerable.Range(0, 7))
+        {
+            var entries = sessions.Where(item => item.DayOfWeek == day).ToList();
+            <div class="plan-day"><div class="plan-day-name">@Days[day]</div><div class="plan-day-content">
+                @if (entries.Count == 0) { <span class="muted-copy">Rest day</span> }
+                @foreach (var item in entries)
+                {
+                    <div class="plan-entry"><div><strong>@item.Format.ToUpperInvariant()</strong><span>@PlanSummary(item)</span>@if (!string.IsNullOrWhiteSpace(item.Note)) { <small>@item.Note</small> }</div><button class="icon-action" title="Remove planned session" @onclick="() => RemoveAsync(item.Id)">×</button></div>
+                }
+            </div></div>
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly string[] Days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    private const string StorageKey = "half-snatch-plan";
+    private List<PlannedSession> sessions = [];
+    private int selectedDay;
+    private string selectedFormat = "amrap";
+    private int amrapMinutes = 12;
+    private int emomMinutes = 10;
+    private int emomWorkSeconds = 40;
+    private int forTimeTargetReps = 100;
+    private int forTimeTimeCapMinutes = 15;
+    private int tabataRounds = 8;
+    private int tabataWorkSeconds = 20;
+    private int tabataRestSeconds = 10;
+    private string note = "";
+
+
+    protected override async Task OnInitializedAsync() => sessions = await Store.LoadStateAsync(StorageKey, new List<PlannedSession>());
+
+    private async Task AddAsync()
+    {
+        sessions.Add(new PlannedSession
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            DayOfWeek = selectedDay,
+            Format = selectedFormat,
+            AmrapMinutes = amrapMinutes,
+            EmomMinutes = emomMinutes,
+            EmomWorkSeconds = emomWorkSeconds,
+            ForTimeTargetReps = forTimeTargetReps,
+            ForTimeTimeCapMinutes = forTimeTimeCapMinutes,
+            TabataRounds = tabataRounds,
+            TabataWorkSeconds = tabataWorkSeconds,
+            TabataRestSeconds = tabataRestSeconds,
+            Note = note.Trim()
+        });
+        note = "";
+        await SaveAsync();
+    }
+
+    private void SelectAmrap() => selectedFormat = "amrap";
+
+    private void SelectEmom() => selectedFormat = "emom";
+
+    private void SelectForTime() => selectedFormat = "for-time";
+
+    private void SelectTabata() => selectedFormat = "tabata";
+
+    private async Task RemoveAsync(string id)
+    {
+        sessions.RemoveAll(item => item.Id == id);
+        await SaveAsync();
+    }
+
+    private Task SaveAsync() => Store.SaveStateAsync(StorageKey, sessions);
+
+    private static string PlanSummary(PlannedSession item) => item.Format switch
+    {
+        "emom" => $"{item.EmomMinutes} min · {item.EmomWorkSeconds}s work/min",
+        "for-time" => $"{item.ForTimeTargetReps} reps · {item.ForTimeTimeCapMinutes} min cap",
+        "tabata" => $"{item.TabataRounds} rounds · {item.TabataWorkSeconds}/{item.TabataRestSeconds}s",
+        _ => $"{item.AmrapMinutes} min AMRAP"
+    };
+}

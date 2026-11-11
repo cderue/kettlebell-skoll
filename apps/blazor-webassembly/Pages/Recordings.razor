@@ -1,0 +1,98 @@
+@page "/recordings"
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Recordings | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">TOOLS / VIDEO</span><h1>Recordings</h1><p>Workout clips are stored in this browser using IndexedDB.</p></div></section>
+
+<section class="recording-layout">
+    <div class="camera-stage recording-preview">
+        <video id="recording-camera" class="camera-preview" autoplay playsinline muted></video>
+        @if (recording) { <div class="camera-overlay"><span class="live-dot"></span> RECORDING</div> }
+        @if (!cameraReady) { <div class="camera-empty"><div class="camera-glyph">REC</div><p>Camera preview is off</p><button class="button button-secondary" @onclick="StartPreviewAsync">Enable camera</button></div> }
+    </div>
+    <aside class="session-summary">
+        <span class="eyebrow">CAPTURE</span>
+        <h2>@(recording ? "Recording a clip" : "Ready to record")</h2>
+        <p>Each clip stops at three minutes. The latest 20 recordings are kept locally.</p>
+        <button class="button @(recording ? "button-danger" : "button-primary") button-start" @onclick="ToggleRecordingAsync">@(recording ? "Stop recording" : "Start recording")</button>
+        @if (!string.IsNullOrWhiteSpace(error)) { <p class="sync-message is-error">@error</p> }
+    </aside>
+</section>
+
+<section class="data-panel recordings-list">
+    <div class="data-panel-heading"><h2>Saved videos</h2><button class="text-action" @onclick="LoadRecordingsAsync">Refresh</button></div>
+    @if (items.Count == 0)
+    {
+        <div class="empty-state"><strong>No recordings yet</strong><p>Record a clip to see it here.</p></div>
+    }
+    else
+    {
+        @foreach (var item in items)
+        {
+            <div class="recording-row"><div><strong>@DateTimeOffset.FromUnixTimeMilliseconds(item.StartedAt).ToLocalTime().ToString("MMM d, yyyy · HH:mm")</strong><small>@Duration(item.DurationMs) · @Size(item.SizeBytes) · @item.MimeType</small></div><div class="recording-actions"><button class="button button-secondary" @onclick="() => DownloadAsync(item.Id)">Download</button><button class="icon-action" title="Delete recording" @onclick="() => DeleteAsync(item.Id)">×</button></div></div>
+        }
+    }
+</section>
+
+@code {
+    private List<RecordingMetadata> items = [];
+    private bool cameraReady;
+    private bool recording;
+    private string error = "";
+
+    protected override async Task OnInitializedAsync() => await LoadRecordingsAsync();
+
+    private async Task LoadRecordingsAsync()
+    {
+        try { items = (await JS.InvokeAsync<RecordingMetadata[]>("skollRecordings.list")).ToList(); error = ""; }
+        catch (JSException ex) { error = ex.Message; }
+    }
+
+    private async Task StartPreviewAsync()
+    {
+        try { await JS.InvokeAsync<string>("skollCamera.start", "recording-camera"); cameraReady = true; error = ""; }
+        catch (JSException ex) { error = ex.Message; }
+    }
+
+    private async Task ToggleRecordingAsync()
+    {
+        try
+        {
+            if (!recording)
+            {
+                await JS.InvokeVoidAsync("skollRecordings.start", "recording-camera");
+                cameraReady = true;
+                recording = true;
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("skollRecordings.stop", "recording-camera");
+                recording = false;
+                cameraReady = false;
+                await LoadRecordingsAsync();
+            }
+        }
+        catch (JSException ex) { error = ex.Message; recording = false; }
+    }
+
+    private async Task DownloadAsync(string id) => await JS.InvokeVoidAsync("skollRecordings.download", id);
+
+    private async Task DeleteAsync(string id)
+    {
+        await JS.InvokeVoidAsync("skollRecordings.remove", id);
+        await LoadRecordingsAsync();
+    }
+
+    private async Task StopAsync()
+    {
+        if (!recording && !cameraReady) return;
+        try { await JS.InvokeVoidAsync("skollRecordings.stop", "recording-camera"); }
+        catch (JSException) { }
+    }
+
+    private static string Duration(long durationMs) => TimeSpan.FromMilliseconds(durationMs).ToString(@"mm\:ss");
+    private static string Size(long bytes) => bytes < 1024 * 1024 ? $"{bytes / 1024d:0} KB" : $"{bytes / 1024d / 1024d:0.0} MB";
+
+    public async ValueTask DisposeAsync() => await StopAsync();
+}

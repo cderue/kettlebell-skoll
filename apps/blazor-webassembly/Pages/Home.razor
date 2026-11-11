@@ -1,0 +1,505 @@
+﻿@page "/"
+@page "/session"
+@inject IJSRuntime JS
+@inject WorkoutStore Store
+@inject RepCounter Counter
+@implements IAsyncDisposable
+@using QRCoder
+@using System.Text
+
+<PageTitle>Live Session | Kettlebell Skoll</PageTitle>
+
+<section class="page-heading">
+	<div>
+		<span class="eyebrow">TRAINING / NEW WORKOUT</span>
+		<h1>Set up your session</h1>
+		<p>Choose a format, tune the load, then start your timer.</p>
+	</div>
+	<span class="format-chip">LOCAL SESSION</span>
+</section>
+
+@if (isRunning)
+{
+	<section class="session-live">
+		<div class="live-heading">
+			<div><span class="eyebrow">LIVE SESSION / @exercise.ToUpperInvariant()</span><h1>@format</h1></div>
+			<div class="live-clock">@TimeLabel(elapsedSeconds)</div>
+		</div>
+		<div class="live-grid">
+			<div class="camera-stage">
+				@if (cameraEnabled)
+				{
+					<video id="session-camera" class="camera-preview" autoplay playsinline muted></video>
+					<div class="camera-overlay"><span class="live-dot"></span> CAMERA ACTIVE</div>
+					@if (remoteMode && remoteQrDataUrl is not null)
+					{
+						<div class="remote-share"><img src="@remoteQrDataUrl" alt="QR code to connect a remote camera" /><div><strong>Connect a second device</strong><a href="@remoteUrl">@remoteUrl</a></div></div>
+					}
+				}
+				else
+				{
+					<div class="camera-empty">
+						<div class="camera-glyph">KS</div>
+						<p>Camera preview is off</p>
+						<button class="btn btn-secondary" @onclick="EnableCameraAsync">Enable camera</button>
+					</div>
+				}
+				@if (!string.IsNullOrWhiteSpace(cameraMessage)) { <p class="inline-message">@cameraMessage</p> }
+			</div>
+			<aside class="live-stats">
+				<span class="eyebrow">REPETITIONS</span>
+				<div class="rep-count">@reps</div>
+				<div class="stat-pair"><span>Failed reps</span><strong>@failedReps</strong></div>
+				<div class="stat-pair"><span>Hand</span><strong>@side</strong></div>
+				<div class="stat-pair"><span>Load</span><strong>@weightKg kg</strong></div>
+				<div class="rep-controls">
+					@if (!poseEnabled)
+					{
+						<button class="btn btn-primary" @onclick="AddRep">+ Add rep</button>
+						<button class="btn btn-ghost" @onclick="AddFailedRep">Failed rep</button>
+					}
+					else
+					{
+						<span class="pose-status"><span class="live-dot"></span> AUTO COUNTING · @counterState.Phase.ToUpperInvariant()</span>
+					}
+				</div>
+				<div class="session-controls">
+					<button class="btn btn-outline" @onclick="TogglePause">@(paused ? "Resume" : "Pause")</button>
+					<button class="btn btn-error" @onclick="FinishSessionAsync">Finish session</button>
+				</div>
+			</aside>
+		</div>
+	</section>
+}
+else
+{
+	<div class="setup-grid">
+		<div class="setup-sections">
+		<section class="setup-panel">
+			<div class="section-heading"><span>01</span><h2>Workout format</h2></div>
+			<div class="format-selector" role="group" aria-label="Workout format">
+				@foreach (var value in formats)
+				{
+					<button type="button" class="btn btn-sm join-item @(format == value ? "btn-primary" : "btn-ghost")" aria-pressed="@(format == value ? "true" : "false")" @onclick="() => SetFormat(value)">@value</button>
+				}
+			</div>
+
+			<div class="field-grid">
+				@if (format == "AMRAP")
+				{
+					<label class="field field-card"><span>Duration (minutes)</span><div class="range-control"><input type="range" min="5" max="60" step="1" class="range range-xs range-primary" aria-label="Duration in minutes" @bind="durationMinutes" @bind:event="oninput" /><div class="range-labels"><span>5 min</span><strong>@durationMinutes min</strong><span>60 min</span></div></div></label>
+					<label class="field field-card"><span>Rep goal</span><div class="range-control"><input type="range" min="1" max="1000" step="1" class="range range-xs range-primary" aria-label="Rep goal" @bind="goal" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@goal reps</strong><span>1000</span></div></div></label>
+				}
+				else if (format == "EMOM")
+				{
+					<label class="field field-card"><span>Duration</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="EMOM duration in minutes" @bind="durationMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@durationMinutes min</strong><span>180 min</span></div></div></label>
+					<label class="field field-card"><span>Work each minute</span><div class="range-control"><input type="range" min="1" max="59" step="1" class="range range-xs range-primary" aria-label="EMOM work interval in seconds" @bind="workSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 sec</span><strong>@workSeconds sec</strong><span>59 sec</span></div></div></label>
+				}
+				else if (format == "FOR TIME")
+				{
+					<label class="field field-card"><span>Target reps</span><div class="range-control"><input type="range" min="1" max="1000" step="1" class="range range-xs range-primary" aria-label="Target repetitions" @bind="goal" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@goal reps</strong><span>1000</span></div></div></label>
+					<label class="field field-card"><span>Time cap</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="Time cap in minutes" @bind="durationMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@durationMinutes min</strong><span>180 min</span></div></div></label>
+				}
+				else
+				{
+					<label class="field field-card"><span>Rounds</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata rounds" @bind="rounds" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@rounds rounds</strong><span>60</span></div></div></label>
+					<label class="field field-card"><span>Work</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata work interval in seconds" @bind="workSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 sec</span><strong>@workSeconds sec</strong><span>60 sec</span></div></div></label>
+					<label class="field field-card field-wide"><span>Rest</span><div class="range-control"><input type="range" min="0" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata rest interval in seconds" @bind="restSeconds" @bind:event="oninput" /><div class="range-labels"><span>0 sec</span><strong>@restSeconds sec</strong><span>60 sec</span></div></div></label>
+				}
+			</div>
+		</section>
+
+		<section class="setup-panel">
+			<div class="section-heading"><span>02</span><h2>Movement setup</h2></div>
+			<div class="field-grid field-grid--movement">
+				<label class="field field-card"><span>Exercise</span>
+					<select class="select select-bordered w-full" @bind="exercise">
+						@foreach (var item in exercises) { <option value="@item">@item</option> }
+					</select>
+				</label>
+				<div class="field field-card"><span>Active hand</span><div class="join segmented-control" role="group" aria-label="Active hand">
+					<button type="button" class="btn btn-sm join-item @(side == "Left" ? "btn-primary" : "btn-ghost")" aria-pressed="@(side == "Left" ? "true" : "false")" @onclick="SelectLeftSide">Left</button>
+					<button type="button" class="btn btn-sm join-item @(side == "Auto" ? "btn-primary" : "btn-ghost")" aria-pressed="@(side == "Auto" ? "true" : "false")" @onclick="SelectAutoSide">Auto</button>
+					<button type="button" class="btn btn-sm join-item @(side == "Right" ? "btn-primary" : "btn-ghost")" aria-pressed="@(side == "Right" ? "true" : "false")" @onclick="SelectRightSide">Right</button>
+				</div></div>
+			</div>
+			<div class="movement-load-grid">
+				<label class="field field-card"><span>Kettlebell load</span><div class="range-control"><input type="range" min="2" max="48" step="2" class="range range-xs range-primary" aria-label="Kettlebell load in kilograms" @bind="weightKg" @bind:event="oninput" /><div class="range-labels"><span>2 kg</span><strong>@weightKg kg</strong><span>48 kg</span></div></div></label>
+				<div class="field field-card"><span>Kettlebells</span><div class="join segmented-control" role="group" aria-label="Number of kettlebells">
+					<button type="button" class="btn btn-sm join-item @(kettlebellCount == 1 ? "btn-primary" : "btn-ghost")" aria-pressed="@(kettlebellCount == 1 ? "true" : "false")" @onclick="() => SetKettlebellCount(1)">1 KB</button>
+					<button type="button" class="btn btn-sm join-item @(kettlebellCount == 2 ? "btn-primary" : "btn-ghost")" aria-pressed="@(kettlebellCount == 2 ? "true" : "false")" @onclick="() => SetKettlebellCount(2)">2 KB</button>
+				</div></div>
+			</div>
+			<button class="movement-add-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Add Movement</button>
+		</section>
+		</div>
+
+		<aside class="session-summary">
+			<span class="eyebrow">SESSION SUMMARY</span>
+			<h2>@exercise</h2>
+			<p>@Summary</p>
+			<div class="summary-rule"></div>
+			<div class="stat-pair"><span>Hand</span><strong>@side</strong></div>
+			<div class="stat-pair"><span>Load</span><strong>@weightKg kg × @kettlebellCount</strong></div>
+			<div class="summary-kettlebell" aria-hidden="true">
+				<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:@KettlebellColor">
+					<path d="M30 40C30 18 70 18 70 40" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+					<circle cx="50" cy="62" r="28" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="6" />
+					<text x="50" y="66" fill="currentColor" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" text-anchor="middle">@weightKg kg</text>
+				</svg>
+			</div>
+			<div class="camera-options">
+				<label class="camera-toggle"><span>Use a second device as camera</span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="remoteMode" /></label>
+				@if (!remoteMode) { <label class="camera-toggle"><span>Use this device camera</span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="cameraEnabled" /></label> }
+			</div>
+			@if (remoteMode && remoteUrl is null)
+			{
+				<button class="btn btn-secondary button-start" @onclick="PrepareRemoteCameraAsync">Prepare remote camera</button>
+			}
+			@if (!string.IsNullOrWhiteSpace(cameraMessage)) { <p class="inline-message">@cameraMessage</p> }
+			<button class="btn btn-primary button-start" @onclick="StartSessionAsync">Start session <span aria-hidden="true">→</span></button>
+		</aside>
+	</div>
+}
+
+@code {
+	private static readonly string[] formats = ["AMRAP", "EMOM", "FOR TIME", "TABATA"];
+	private static readonly string[] exercises = ["Half Snatch", "Swing", "KB Clean", "KB Press", "Pull-up", "Chin-up", "Back Squat", "Front Squat", "Deadlift", "RDL", "Push-up", "Lunges"];
+	private CancellationTokenSource? timerCancellation;
+	private string format = "TABATA";
+	private string exercise = "Half Snatch";
+	private string side = "Auto";
+	private int durationMinutes = 12;
+	private int goal = 100;
+	private int workSeconds = 40;
+	private int restSeconds = 10;
+	private int rounds = 9;
+	private int weightKg = 24;
+	private int kettlebellCount = 1;
+	private int reps;
+	private int failedReps;
+	private int elapsedSeconds;
+	private int lastRecordedRepCount;
+	private List<int> repsPerMinute = [];
+	private bool isRunning;
+	private bool paused;
+	private bool cameraEnabled = true;
+	private bool remoteMode;
+	private bool poseEnabled;
+	private bool cameraStartsAfterRender;
+	private string cameraMessage = "";
+	private string? remoteUrl;
+	private string? remoteQrDataUrl;
+	private DateTimeOffset startedAt;
+	private DotNetObjectReference<Home>? dotnetReference;
+	private AppSettings settings = new();
+	private RepCounterState counterState = new();
+
+	protected override async Task OnInitializedAsync()
+	{
+		settings = await Store.LoadStateAsync("half-snatch-settings", new AppSettings());
+		Counter.Configure(ExerciseKey, side.ToLowerInvariant(), settings.CameraView, settings.ElbowFixationSeconds, settings.ElbowAngleMin);
+	}
+
+	private string ExerciseKey => exercise.ToLowerInvariant() switch
+	{
+		"half snatch" => "half-snatch",
+		"kb clean" => "kb-clean",
+		"kb press" => "kb-press",
+		"pull-up" => "pull-up",
+		"chin-up" => "chin-up",
+		"back squat" => "back-squat",
+		"front squat" => "front-squat",
+		"push-up" => "pushup",
+		_ => exercise.ToLowerInvariant()
+	};
+
+	private string Summary => format switch
+	{
+		"AMRAP" => $"{durationMinutes} min AMRAP · {goal} rep goal",
+		"EMOM" => $"{durationMinutes} min · {workSeconds}s work each minute",
+		"FOR TIME" => $"{goal} reps · {durationMinutes} min time cap",
+		_ => $"{rounds} rounds · {workSeconds}s work / {restSeconds}s rest"
+	};
+
+	private int LimitSeconds => format == "TABATA" ? rounds * (workSeconds + restSeconds) : durationMinutes * 60;
+	private string KettlebellColor => weightKg switch
+	{
+		<= 8 => "#f472b6",
+		<= 12 => "#38bdf8",
+		<= 16 => "#facc15",
+		<= 20 => "#a78bfa",
+		<= 24 => "#22c55e",
+		<= 28 => "#fb923c",
+		<= 32 => "#ef4444",
+		_ => "#a1a1aa"
+	};
+
+
+	private void SetFormat(string value)
+	{
+		format = value;
+		if (value == "FOR TIME") goal = 100;
+	}
+
+	private void SelectLeftSide() => side = "Left";
+
+	private void SelectAutoSide() => side = "Auto";
+
+	private void SelectRightSide() => side = "Right";
+
+	private void SetKettlebellCount(int value) => kettlebellCount = value;
+
+	private async Task StartSessionAsync()
+	{
+		if (isRunning) return;
+		isRunning = true;
+		paused = false;
+		reps = 0;
+		failedReps = 0;
+		elapsedSeconds = 0;
+		lastRecordedRepCount = 0;
+		repsPerMinute = [];
+		Counter.Reset();
+		counterState = Counter.State;
+		startedAt = DateTimeOffset.UtcNow;
+		cameraMessage = "";
+		timerCancellation = new CancellationTokenSource();
+		cameraEnabled = cameraEnabled || remoteMode;
+		cameraStartsAfterRender = cameraEnabled;
+		_ = RunTimerAsync(timerCancellation.Token);
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!cameraStartsAfterRender) return;
+		cameraStartsAfterRender = false;
+		await StartCameraPreviewAsync();
+	}
+
+	private Task EnableCameraAsync()
+	{
+		cameraEnabled = true;
+		cameraStartsAfterRender = true;
+		return Task.CompletedTask;
+	}
+
+	private async Task StartCameraPreviewAsync()
+	{
+		dotnetReference ??= DotNetObjectReference.Create(this);
+		try
+		{
+			if (remoteMode)
+			{
+				var connection = await JS.InvokeAsync<RemoteCameraConnection>("skollRemoteCamera.startHost", "session-camera", dotnetReference);
+				remoteUrl = connection.RemoteUrl;
+				remoteQrDataUrl = CreateQrDataUrl(remoteUrl);
+				cameraMessage = "Waiting for the second device to connect.";
+				await InvokeAsync(StateHasChanged);
+			}
+			else
+			{
+				cameraMessage = await JS.InvokeAsync<string>("skollCamera.start", "session-camera");
+				await StartPoseAndRecordingAsync();
+			}
+		}
+		catch (JSException ex)
+		{
+			cameraMessage = ex.Message;
+			poseEnabled = false;
+		}
+	}
+
+	private async Task PrepareRemoteCameraAsync()
+	{
+		cameraEnabled = true;
+		remoteMode = true;
+		await StartSessionAsync();
+	}
+
+	[JSInvokable]
+	public Task OnRemoteCameraConnected()
+	{
+		cameraMessage = "Remote camera connected. Automatic pose counting is active.";
+		return InvokeAsync(async () =>
+		{
+			await StartPoseAndRecordingAsync();
+			StateHasChanged();
+		});
+	}
+
+	[JSInvokable]
+	public Task OnRemoteCameraError(string error)
+	{
+		cameraMessage = error;
+		return InvokeAsync(StateHasChanged);
+	}
+
+	[JSInvokable]
+	public Task OnPoseDetected(PoseKeypoint[] keypoints, int frameHeight, double timestampMs)
+	{
+		if (!isRunning || paused) return Task.CompletedTask;
+		Counter.Configure(ExerciseKey, side.ToLowerInvariant(), settings.CameraView, settings.ElbowFixationSeconds, settings.ElbowAngleMin);
+		counterState = Counter.Process(keypoints, frameHeight, timestampMs);
+		reps = counterState.Count;
+		RecordNewReps();
+		failedReps = settings.CountFailedReps ? counterState.Failed : 0;
+		return InvokeAsync(StateHasChanged);
+	}
+
+	private async Task RunTimerAsync(CancellationToken cancellationToken)
+	{
+		using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+		try
+		{
+			while (await timer.WaitForNextTickAsync(cancellationToken))
+			{
+				if (!paused) elapsedSeconds++;
+				await InvokeAsync(StateHasChanged);
+				if (!paused && (elapsedSeconds >= LimitSeconds || (format == "FOR TIME" && reps >= goal)))
+				{
+					await FinishSessionAsync();
+					return;
+				}
+			}
+		}
+		catch (OperationCanceledException) { }
+	}
+
+	private void AddRep()
+	{
+		reps++;
+		RecordNewReps();
+	}
+	private void AddFailedRep() => failedReps++;
+	private void TogglePause() => paused = !paused;
+
+	private async Task FinishSessionAsync()
+	{
+		if (!isRunning) return;
+		timerCancellation?.Cancel();
+		isRunning = false;
+		await StopCameraAsync();
+		var rpmStats = ComputeRpmStats();
+		await Store.SaveAsync(new SessionRecord
+		{
+			Id = Guid.NewGuid().ToString("N"),
+			Date = startedAt,
+			Reps = reps,
+			FailedReps = failedReps,
+			DurationSeconds = elapsedSeconds,
+			Side = side.ToLowerInvariant(),
+			Exercise = exercise,
+			Format = format,
+			KettlebellKg = weightKg,
+			KettlebellCount = kettlebellCount,
+			MinRpm = rpmStats.Min,
+			MaxRpm = rpmStats.Max,
+			MeanRpm = rpmStats.Mean,
+			RepsPerMinute = [.. repsPerMinute]
+		});
+		await InvokeAsync(StateHasChanged);
+	}
+
+	private async Task StopCameraAsync()
+	{
+		try { await JS.InvokeVoidAsync("skollRecordings.stop", "session-camera"); }
+		catch (JSException) { }
+		if (remoteMode)
+		{
+			try { await JS.InvokeVoidAsync("skollRemoteCamera.stopHost", "session-camera"); }
+			catch (JSException) { }
+			remoteUrl = null;
+			remoteQrDataUrl = null;
+			cameraEnabled = false;
+			poseEnabled = false;
+			return;
+		}
+		try { await JS.InvokeVoidAsync("skollPose.stop", "session-camera"); }
+		catch (JSException) { }
+		if (cameraEnabled)
+		{
+			try { await JS.InvokeVoidAsync("skollCamera.stop", "session-camera"); }
+			catch (JSException) { }
+		}
+		poseEnabled = false;
+		cameraEnabled = false;
+	}
+
+	private void RecordNewReps()
+	{
+		var added = reps - lastRecordedRepCount;
+		if (added > 0)
+		{
+			var minuteIndex = elapsedSeconds / 60;
+			while (repsPerMinute.Count <= minuteIndex) repsPerMinute.Add(0);
+			repsPerMinute[minuteIndex] += added;
+		}
+		lastRecordedRepCount = reps;
+	}
+
+	private (int Min, int Max, int Mean) ComputeRpmStats()
+	{
+		if (reps <= 0 || elapsedSeconds <= 0) return (0, 0, 0);
+
+		var mean = (int)Math.Round(reps * 60d / elapsedSeconds);
+		if (elapsedSeconds < 60) return (mean, mean, mean);
+
+		var fullMinutes = elapsedSeconds / 60;
+		var buckets = new List<int>(fullMinutes);
+		for (var minute = 0; minute < fullMinutes; minute++)
+			buckets.Add(minute < repsPerMinute.Count ? repsPerMinute[minute] : 0);
+
+		var tailSeconds = elapsedSeconds - fullMinutes * 60;
+		if (tailSeconds >= 15)
+		{
+			var tailReps = repsPerMinute.Skip(fullMinutes).Sum();
+			buckets.Add((int)Math.Round(tailReps * 60d / tailSeconds));
+		}
+
+		return (buckets.Min(), buckets.Max(), mean);
+	}
+
+	private async Task StartPoseAndRecordingAsync()
+	{
+		try
+		{
+			await JS.InvokeVoidAsync("skollPose.start", "session-camera", dotnetReference);
+			poseEnabled = true;
+			cameraMessage = "Automatic pose counting is active.";
+		}
+		catch (JSException ex)
+		{
+			poseEnabled = false;
+			cameraMessage = $"Automatic pose counting is unavailable: {ex.Message}";
+		}
+
+		if (!settings.RecordingsEnabled) return;
+		try { await JS.InvokeVoidAsync("skollRecordings.start", "session-camera"); }
+		catch (JSException ex) { cameraMessage = $"Video recording is unavailable: {ex.Message}"; }
+	}
+
+	private static string TimeLabel(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";
+
+	private static string CreateQrDataUrl(string value)
+	{
+		using var generator = new QRCodeGenerator();
+		using var data = generator.CreateQrCode(value, QRCodeGenerator.ECCLevel.Q);
+		var svg = new SvgQRCode(data).GetGraphic(6);
+		return $"data:image/svg+xml;base64,{Convert.ToBase64String(Encoding.UTF8.GetBytes(svg))}";
+	}
+
+	private sealed class RemoteCameraConnection
+	{
+		public string PeerId { get; set; } = "";
+		public string RemoteUrl { get; set; } = "";
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		timerCancellation?.Cancel();
+		timerCancellation?.Dispose();
+		await StopCameraAsync();
+		dotnetReference?.Dispose();
+	}
+}
