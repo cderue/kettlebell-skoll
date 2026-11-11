@@ -1,0 +1,94 @@
+@page "/games"
+@implements IAsyncDisposable
+@inject WorkoutStore Store
+
+<PageTitle>Games | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">TRAINING / CHALLENGES</span><h1>Games</h1><p>Short challenges use the same local session history.</p></div></section>
+
+<div class="game-layout">
+    <section class="setup-panel game-list">
+        <button class="game-choice @(selectedGame == "minute" ? "is-selected" : "")" @onclick="SelectMinute"><span class="eyebrow">01 / PACE</span><strong>Minute marker</strong><small>Build a steady rhythm over 6 minutes.</small></button>
+        <button class="game-choice @(selectedGame == "ladder" ? "is-selected" : "")" @onclick="SelectLadder"><span class="eyebrow">02 / LADDER</span><strong>Rep ladder</strong><small>Climb a five-step repetition ladder.</small></button>
+        <button class="game-choice @(selectedGame == "sprint" ? "is-selected" : "")" @onclick="SelectSprint"><span class="eyebrow">03 / SPRINT</span><strong>Two-minute sprint</strong><small>Accumulate as many reps as you can.</small></button>
+    </section>
+    <section class="session-summary game-stage">
+        <span class="eyebrow">CHALLENGE / @selectedGame.ToUpperInvariant()</span>
+        @if (isRunning)
+        {
+            <div class="live-clock game-clock">@TimeLabel(elapsed)</div>
+            <div class="rep-count game-reps">@reps</div>
+            <button class="button button-primary button-start" @onclick="AddRep">Record rep <span aria-hidden="true">+</span></button>
+            <button class="button button-danger button-start" @onclick="FinishAsync">Finish challenge</button>
+        }
+        else
+        {
+            <h2>@GameTitle</h2>
+            <p>@GameDescription</p>
+            <button class="button button-primary button-start" @onclick="StartAsync">Start challenge <span aria-hidden="true">→</span></button>
+        }
+        @if (!string.IsNullOrWhiteSpace(message)) { <p class="save-message" role="status">@message</p> }
+    </section>
+</div>
+
+@code {
+    private string selectedGame = "minute";
+    private bool isRunning;
+    private int reps;
+    private int elapsed;
+    private string message = "";
+    private CancellationTokenSource? timerCancellation;
+
+    private string GameTitle => selectedGame switch { "ladder" => "Rep ladder", "sprint" => "Two-minute sprint", _ => "Minute marker" };
+    private string GameDescription => selectedGame switch { "ladder" => "A 5-minute climb. Complete a rep at each minute marker.", "sprint" => "A fast two-minute test. Keep moving until the timer ends.", _ => "Six minutes to find a repeatable pace." };
+    private int LimitSeconds => selectedGame switch { "ladder" => 300, "sprint" => 120, _ => 360 };
+
+    private void SelectMinute() => SelectGame("minute");
+    private void SelectLadder() => SelectGame("ladder");
+    private void SelectSprint() => SelectGame("sprint");
+    private void SelectGame(string value) { if (!isRunning) selectedGame = value; }
+
+    private void StartAsync()
+    {
+        reps = 0;
+        elapsed = 0;
+        message = "";
+        isRunning = true;
+        timerCancellation = new CancellationTokenSource();
+        _ = RunTimerAsync(timerCancellation.Token);
+    }
+
+    private void AddRep() => reps++;
+
+    private async Task RunTimerAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                elapsed++;
+                await InvokeAsync(StateHasChanged);
+                if (elapsed >= LimitSeconds) { await FinishAsync(); return; }
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task FinishAsync()
+    {
+        if (!isRunning) return;
+        timerCancellation?.Cancel();
+        isRunning = false;
+        await Store.SaveAsync(new SessionRecord { Id = Guid.NewGuid().ToString("N"), Date = DateTimeOffset.UtcNow, Reps = reps, DurationSeconds = elapsed, Side = "auto", Exercise = $"Game: {GameTitle}", Format = "challenge" });
+        message = $"Challenge saved: {reps} reps in {TimeLabel(elapsed)}.";
+    }
+
+    private static string TimeLabel(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";
+
+    public ValueTask DisposeAsync()
+    {
+        timerCancellation?.Cancel();
+        timerCancellation?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

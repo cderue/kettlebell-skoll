@@ -1,0 +1,45 @@
+@page "/profile"
+@inject WorkoutStore Store
+
+<PageTitle>Profile | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">ATHLETE / PERSONAL DETAILS</span><h1>Profile</h1><p>Your profile and training targets stay in this browser.</p></div></section>
+
+<section class="setup-panel profile-panel">
+    <div class="section-heading"><span>01</span><h2>Athlete details</h2></div>
+    <div class="field-grid">
+        <label class="field field-card"><span>First name</span><input @bind="profile.FirstName" /></label>
+        <label class="field field-card"><span>Last name</span><input @bind="profile.LastName" /></label>
+        <label class="field field-card"><span>Email</span><input type="email" @bind="profile.Email" /></label>
+        <label class="field field-card"><span>Phone</span><input type="tel" @bind="profile.Phone" /></label>
+        <label class="field field-card"><span>Birth date</span><input type="date" value="@profile.BirthDate" @onchange="eventArgs => profile.BirthDate = eventArgs.Value?.ToString() ?? string.Empty" /></label>
+        <label class="field field-card"><span>Gender</span><select @bind="profile.Gender"><option value="unspecified">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
+        <label class="field field-card"><span>Height (cm)</span><input type="number" min="1" @bind="profile.HeightCm" /></label>
+        <label class="field field-card"><span>Weight (kg)</span><input type="number" min="1" step="0.1" @bind="profile.WeightKg" /></label>
+        <label class="field field-card"><span>Body fat (%)</span><input type="number" min="0" max="100" step="0.1" @bind="profile.BodyFatPct" /></label>
+        <label class="field field-card"><span>Usual kettlebell (kg)</span><input type="number" min="2" step="2" @bind="profile.KettlebellWeightKg" /></label>
+    </div>
+    <div class="section-heading section-heading--spaced"><span>02</span><h2>Training targets</h2></div>
+    <div class="field-grid">
+        <label class="field field-card"><span>Sessions per week</span><input type="number" min="0" max="14" @bind="profile.WeeklySessionsTarget" /></label>
+        <label class="field field-card"><span>Reps per session</span><input type="number" min="0" @bind="profile.RepsPerSessionTarget" /></label>
+        <label class="field field-card"><span>Reps per week</span><input type="number" min="0" @bind="profile.WeeklyRepsTarget" /></label>
+        <label class="field field-card"><span>Goal date</span><input type="date" value="@profile.GoalTargetDate" @onchange="eventArgs => profile.GoalTargetDate = eventArgs.Value?.ToString() ?? string.Empty" /></label>
+        <label class="field field-wide field-card"><span>Goal</span><input @bind="profile.GoalDescription" maxlength="240" placeholder="What are you working toward?" /></label>
+    </div>
+    <button class="button button-primary button-start" @onclick="SaveAsync">Save profile</button>
+    @if (saved) { <p class="save-message" role="status">Profile saved in this browser.</p> }
+</section>
+
+@code {
+    private const string StorageKey = "half-snatch-profile";
+    private AthleteProfile profile = new();
+    private bool saved;
+
+    protected override async Task OnInitializedAsync() => profile = await Store.LoadStateAsync(StorageKey, new AthleteProfile());
+
+    private async Task SaveAsync()
+    {
+        await Store.SaveStateAsync(StorageKey, profile);
+        saved = true;
+    }
+}

@@ -1,0 +1,66 @@
+@page "/history"
+@inject WorkoutStore Store
+@inject IJSRuntime JS
+
+<PageTitle>History | Kettlebell Skoll</PageTitle>
+
+<section class="page-heading">
+    <div><span class="eyebrow">TRAINING / ARCHIVE</span><h1>Session history</h1><p>Local workout records and performance totals.</p></div>
+    <div class="history-actions"><a class="button button-secondary" href="/session">New session</a><button class="button button-quiet" @onclick="ExportAsync" disabled="@(records.Count == 0)">Export CSV</button></div>
+</section>
+
+<section class="history-summary">
+    <div><span>SESSIONS</span><strong>@records.Count</strong></div>
+    <div><span>TOTAL REPS</span><strong>@records.Sum(item => item.Reps)</strong></div>
+    <div><span>TOTAL TIME</span><strong>@TimeLabel(records.Sum(item => item.DurationSeconds))</strong></div>
+    <div><span>AVG RATE</span><strong>@AverageRate.ToString("0.0")<small> reps/min</small></strong></div>
+</section>
+
+<section class="data-panel">
+    <div class="data-panel-heading"><h2>Recent sessions</h2><button class="text-action" @onclick="ClearAsync" disabled="@(records.Count == 0)">Clear history</button></div>
+    @if (records.Count == 0)
+    {
+        <div class="empty-state"><strong>No sessions yet</strong><p>Finish a workout and it will appear here.</p><a class="button button-primary" href="/session">Start a session</a></div>
+    }
+    else
+    {
+        <div class="table-scroll"><table class="data-table"><thead><tr><th>Date</th><th>Exercise</th><th>Hand</th><th>Reps</th><th>Failed</th><th>Duration</th><th>Rate</th><th>RPM min / avg / max</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var item in records.OrderByDescending(item => item.Date))
+                {
+                    <tr><td>@item.Date.ToLocalTime().ToString("MMM d, yyyy · HH:mm")</td><td>@item.Exercise</td><td>@item.Side.ToUpperInvariant()</td><td class="number-cell">@item.Reps</td><td class="number-cell">@item.FailedReps</td><td class="number-cell">@TimeLabel(item.DurationSeconds)</td><td class="number-cell">@Rate(item).ToString("0.0")</td><td class="number-cell">@(item.MeanRpm is null ? "—" : $"{item.MinRpm} / {item.MeanRpm} / {item.MaxRpm}")</td><td><button class="icon-action" title="Delete session" @onclick="() => DeleteAsync(item.Id)">×</button></td></tr>
+                }
+            </tbody>
+        </table></div>
+    }
+</section>
+
+@code {
+    private List<SessionRecord> records = [];
+    private double AverageRate => records.Count == 0 ? 0 : records.Average(Rate);
+
+    protected override async Task OnInitializedAsync() => records = await Store.LoadAsync();
+
+    private async Task DeleteAsync(string id)
+    {
+        await Store.DeleteAsync(id);
+        records = await Store.LoadAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        await Store.ClearAsync();
+        records.Clear();
+    }
+
+    private async Task ExportAsync()
+    {
+        var rows = new List<string> { "date,exercise,format,side,reps,failedReps,durationSeconds,kettlebellKg,kettlebellCount" };
+        rows.AddRange(records.Select(item => string.Join(',', Csv(item.Date.ToString("O")), Csv(item.Exercise), Csv(item.Format), Csv(item.Side), item.Reps, item.FailedReps, item.DurationSeconds, item.KettlebellKg, item.KettlebellCount)));
+        await JS.InvokeVoidAsync("skollDownloads.text", "kettlebell-sessions.csv", string.Join('\n', rows), "text/csv;charset=utf-8");
+    }
+
+    private static double Rate(SessionRecord item) => item.DurationSeconds <= 0 ? 0 : item.Reps * 60d / item.DurationSeconds;
+    private static string TimeLabel(int seconds) => $"{seconds / 3600:00}:{seconds % 3600 / 60:00}:{seconds % 60:00}";
+    private static string Csv(string value) => $"\"{value.Replace("\"", "\"\"")}\"";
+}
