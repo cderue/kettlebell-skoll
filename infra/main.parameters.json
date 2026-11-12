@@ -2,6 +2,30 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
+    "keyVaultName": {
+      "value": "kv-skoll-dev-example"
+    },
+    "containerRegistryName": {
+      "value": "crskolldevexample"
+    },
+    "staticWebAppName": {
+      "value": "stapp-skoll-dev-example"
+    },
+    "apiAppName": {
+      "value": "app-skoll-api-dev-example"
+    },
+    "apiPlanName": {
+      "value": "asp-skoll-dev-example"
+    },
+    "apiImageTag": {
+      "value": "1.0.0"
+    },
+    "databaseConnectionSecretName": {
+      "value": "DatabaseConnectionString"
+    },
+    "shouldTrustStaticWebAppIdentity": {
+      "value": false
+    },
     "keyVaultAllowedIpRanges": {
       "value": []
     },
@@ -12,7 +36,10 @@
       "value": []
     },
     "tags": {
-      "value": {}
+      "value": {
+        "application": "kettlebell-skoll",
+        "environment": "prod"
+      }
     }
   }
 }

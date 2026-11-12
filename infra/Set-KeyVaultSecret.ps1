@@ -1,0 +1,58 @@
+#!/usr/bin/env pwsh
+#Requires -Version 7.4
+<#
+.SYNOPSIS
+    Creates or updates an Azure Key Vault secret.
+.DESCRIPTION
+    Reads the value securely from the terminal and uses the selected Azure PowerShell context.
+.PARAMETER Name
+    Name of the secret to create or update.
+.PARAMETER VaultName
+    Key Vault name. Defaults to the name in main.parameters.json.
+.EXAMPLE
+    ./infra/Set-KeyVaultSecret.ps1 -Name 'DatabasePassword'
+#>
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [Parameter(Mandatory)]
+    [ValidatePattern('^[a-zA-Z0-9-]{1,127}$')]
+    [string]$Name,
+
+    [Parameter()]
+    [ValidateNotNullOrEmpty()]
+    [string]$VaultName
+)
+
+$ErrorActionPreference = 'Stop'
+
+if ($MyInvocation.InvocationName -ne '.') {
+    if (-not $VaultName) {
+        $Parameters = Get-Content -Raw (Join-Path $PSScriptRoot 'main.parameters.json') | ConvertFrom-Json
+        $VaultName = $Parameters.parameters.keyVaultName.value
+        if ([string]::IsNullOrWhiteSpace($VaultName)) {
+            throw 'Set the Key Vault name in main.parameters.json or pass -VaultName.'
+        }
+    }
+
+    if (-not (Get-Command Get-AzContext -ErrorAction SilentlyContinue) -or
+        -not (Get-Command Set-AzKeyVaultSecret -ErrorAction SilentlyContinue)) {
+        throw 'Install the Az.Accounts and Az.KeyVault PowerShell modules before running this script.'
+    }
+    if (-not (Get-AzContext)) {
+        throw 'Sign in with Connect-AzAccount and select the intended subscription before running this script.'
+    }
+
+    if ($PSCmdlet.ShouldProcess("$VaultName/$Name", 'Create or update Key Vault secret')) {
+        $SecretValue = Read-Host -Prompt 'Enter the secret value' -AsSecureString
+        try {
+            if ($SecretValue.Length -eq 0) {
+                throw 'The secret value cannot be empty.'
+            }
+            Set-AzKeyVaultSecret -VaultName $VaultName -Name $Name -SecretValue $SecretValue | Out-Null
+            Write-Output "Secret '$Name' stored in Key Vault '$VaultName'."
+        }
+        finally {
+            $SecretValue.Dispose()
+        }
+    }
+}
