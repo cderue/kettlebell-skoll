@@ -1,4 +1,6 @@
 #!/usr/bin/env pwsh
+# Copyright (c) Microsoft Corporation.
+# SPDX-License-Identifier: MIT
 #Requires -Version 7.4
 <#
 .SYNOPSIS
@@ -8,9 +10,9 @@
 .PARAMETER Name
     Name of the secret to create or update.
 .PARAMETER VaultName
-    Key Vault name. Defaults to the name in main.parameters.json.
+    Key Vault name. Defaults to the name in ../infra/main.bicepparam.
 .EXAMPLE
-    ./infra/Set-KeyVaultSecret.ps1 -Name 'DatabasePassword'
+    ./scripts/Set-KeyVaultSecret.ps1 -Name 'DatabasePassword'
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -27,10 +29,14 @@ $ErrorActionPreference = 'Stop'
 
 if ($MyInvocation.InvocationName -ne '.') {
     if (-not $VaultName) {
-        $Parameters = Get-Content -Raw (Join-Path $PSScriptRoot 'main.parameters.json') | ConvertFrom-Json
-        $VaultName = $Parameters.parameters.keyVaultName.value
+        $ParametersPath = Join-Path $PSScriptRoot '../infra/main.bicepparam'
+        $ParametersText = Get-Content -Raw $ParametersPath
+        if ($ParametersText -notmatch "(?m)^\s*param\s+keyVaultName\s*=\s*'([^']+)'\s*$") {
+            throw 'Set a literal keyVaultName in main.bicepparam or pass -VaultName.'
+        }
+        $VaultName = $Matches[1]
         if ([string]::IsNullOrWhiteSpace($VaultName)) {
-            throw 'Set the Key Vault name in main.parameters.json or pass -VaultName.'
+            throw 'Set the Key Vault name in main.bicepparam or pass -VaultName.'
         }
     }
 

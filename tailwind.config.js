@@ -1,9 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    './apps/**/*.{html,ts}',
-    './libs/**/*.{html,ts}',
-    './src/**/*.{html,ts}',
+    './apps/blazor-webassembly/**/*.razor',
+    './apps/blazor-webassembly/**/*.html',
   ],
   theme: {
     colors: {

@@ -175,6 +175,8 @@ button { cursor: pointer; }
 .live-heading { align-items: center; display: flex; justify-content: space-between; }
 .live-heading h1 { font-size: 28px; margin: 7px 0 0; }
 .live-clock { background: var(--ink); border: 1px solid var(--line); border-radius: 9px; color: var(--acid); font: 22px 'JetBrains Mono', monospace; padding: 11px 16px; }
+.session-countdown { background: var(--ink); border: 1px solid var(--line); border-radius: 9px; color: var(--acid); padding: 18px; text-align: center; }
+.session-countdown strong { display: block; font: 24px 'JetBrains Mono', monospace; margin-top: 8px; }
 .live-grid { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) 300px; }
 .camera-stage { background: var(--ink); min-height: 440px; overflow: hidden; position: relative; }
 .camera-preview { display: block; height: 100%; min-height: 440px; object-fit: cover; transform: scaleX(-1); width: 100%; }
