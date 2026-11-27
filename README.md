@@ -1,66 +1,131 @@
 ---
 title: Kettlebell Skoll
-description: Angular and Blazor WebAssembly apps for tracking kettlebell workouts.
+description: A .NET 10 Blazor WebAssembly PWA and API for tracking kettlebell workouts.
+ms.date: 2026-11-26
 ---
 
 ## Overview
 
-Kettlebell Skoll helps athletes run and review kettlebell workouts. The Angular web app uses a camera and pose detection to count repetitions and show live workout metrics. It also provides workout history, planning, and analysis.
-
-The repository also contains a Blazor WebAssembly PWA and a shared library for models and services.
-
-## Angular Web App
-
-The web app includes these sections:
-
-* **Session**: start a camera-based workout, count repetitions, and follow live metrics. You can use the device camera or a remote camera.
-* **History**: browse sessions and compare repetitions, duration, and pace.
-* **Plan**: schedule workouts for the week and configure workout formats.
-* **Analysis**: review workout statistics and progress.
-* **Games**: try interactive training modes.
-* **Recordings**: manage workout videos when recording is enabled.
-* **Sync**: exchange workout history with a remote service.
-* **Profile and settings**: maintain athlete details and configure detection and workout preferences.
-
-The app is built with Angular, Tailwind CSS, and DaisyUI. A web app manifest and service worker support installation as a progressive web app.
-
-## Screenshots
-
-![Angular session setup screen](docs/screenshots/angular-session.png)
-
-![Angular workout history screen with sample sessions](docs/screenshots/angular-history.png)
-
-The history screenshot uses sample data for illustration.
+Kettlebell Skoll is a responsive training application for planning, recording, reviewing, and
+syncing kettlebell workouts. The Blazor WebAssembly PWA can run in a browser on desktop or mobile,
+uses browser storage for local workout history, and supports optional session synchronization
+through the companion API.
 
 ## Blazor WebAssembly App
 
-The .NET 10 Blazor WebAssembly PWA provides a responsive workout experience for desktop and mobile browsers. It includes local session history, planning, analysis, games, profile and settings, browser camera access, remote camera sharing, and video recordings.
+The PWA includes:
 
-Blazor uses DaisyUI with a Skoll dark theme. Its stylesheet is generated from Razor components by `npm run build:blazor-css`; the .NET build runs this step automatically when the root npm dependencies are installed.
+* **Session**: configure AMRAP, EMOM, FOR TIME, or TABATA workouts and track repetitions
+* **Camera counting**: use a device camera for pose-based counting or add repetitions manually
+* **Remote camera**: connect a second device to the live session
+* **History**: browse up to 50 locally stored sessions
+* **Plan**: schedule planned workouts
+* **Analysis**: review session totals and progress
+* **Games**: practice with interactive training modes
+* **Recordings**: capture and manage browser workout recordings
+* **Profile and settings**: manage athlete details and workout preferences
+* **Sync**: merge local workouts with a configured session API
+
+The app is built with .NET 10, Blazor WebAssembly, Tailwind CSS, and DaisyUI. A web app manifest
+and service worker provide PWA installation and update behavior.
+
+Starting a session shows a 10-second preparation countdown. The workout timer and both
+manual and automatic repetition counts start only after it ends. You can pause the countdown
+or cancel it without saving an empty session. Camera access requires HTTPS or localhost;
+the container serves MediaPipe `.mjs` modules as JavaScript so automatic counting can load.
+
+## Screenshots
+
+![Kettlebell Skoll workout session setup](docs/screenshots/blazor-session-desktop.png)
 
 ## Repository Structure
 
-* `apps/angular`: Angular web app
-* `apps/blazor-webassembly`: Blazor WebAssembly PWA
-* `libs/shared-core`: shared models, repository contracts, and services
-* `tools`: repository tools and scripts
+* `apps/blazor-webassembly`: .NET 10 Blazor WebAssembly PWA
+* `apps/api`: ASP.NET Core API, Identity, OpenIddict, and PostgreSQL integration
+* `infra`: Azure Bicep deployment and image-build scripts
+* `docs/screenshots`: application screenshots
 
-## Run the Web App
+## Prerequisites
 
-Install the Angular web app dependencies from the repository root:
+* .NET 10 SDK
+* Node.js 22 and npm
+* Docker with Docker Compose for the full local stack
+* PostgreSQL, if running the API outside Docker Compose
+
+## Run With Docker Compose
+
+Docker Compose starts PostgreSQL, applies API migrations, and serves the PWA and API.
+The complete application is available at <http://localhost:8090>.
+
+Set a database password in the current PowerShell session, then start the services:
+
+```powershell
+$password = Read-Host 'PostgreSQL password' -AsSecureString
+$env:POSTGRES_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
+$password.Dispose()
+docker compose up --build -d
+docker compose run --rm api --register-oidc-client
+```
+
+Run client registration once for a fresh database. Open the Sync page to create an account and
+sign in. Database data and OpenIddict development keys persist in named Docker volumes.
+
+Stop the stack without removing its data:
+
+```powershell
+docker compose down
+```
+
+Keep the same database password when restarting an existing database.
+
+## Run the PWA Locally
+
+Install the root npm dependencies, because the Blazor build also generates the Tailwind/DaisyUI
+stylesheet:
 
 ```bash
 npm ci
-cd apps/angular
-npx ng serve
+dotnet run --project apps/blazor-webassembly/KettlebellSkoll.Blazor.csproj
 ```
 
-## Run the Blazor WebAssembly App
+The PWA uses <http://localhost:5054> in the default development profile.
 
-From the repository root:
+## Run the API Locally
 
-```bash
-dotnet run --project apps/blazor-webassembly/KettlebellSkoll.Blazor.csproj
+Set `Authentication__Mode=OpenIddict` for browser session login, or keep the default `Identity`
+mode for the built-in Identity API endpoints. The API uses <http://localhost:5080> in the default
+development profile.
+
+For example, with PostgreSQL running locally:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:ConnectionStrings__workouts = '<PostgreSQL connection string>'
+$env:Authentication__Mode = 'OpenIddict'
+$env:Authentication__OpenIddict__Issuer = 'http://localhost:5080/api/'
+$env:Authentication__OpenIddict__RedirectUri = 'http://localhost:5054/sync'
+
+dotnet run --project apps/api/KettlebellSkoll.Api.csproj -- --migrate
+dotnet run --project apps/api/KettlebellSkoll.Api.csproj -- --register-oidc-client
+dotnet run --project apps/api/KettlebellSkoll.Api.csproj
+```
+
+Do not run the registration command again after the same client ID has been registered. Update the
+registered client explicitly if you change its redirect URI.
+
+## Tests
+
+The repository includes a Node-based authentication test:
+
+```powershell
+npm test
+```
+
+Build both .NET projects before deployment:
+
+```powershell
+dotnet build apps/api/KettlebellSkoll.Api.csproj
+dotnet build apps/blazor-webassembly/KettlebellSkoll.Blazor.csproj
 ```
 
 ## API Authentication

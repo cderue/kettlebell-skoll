@@ -25,6 +25,13 @@
 			<div><span class="eyebrow">LIVE SESSION / @exercise.ToUpperInvariant()</span><h1>@format</h1></div>
 			<div class="live-clock">@TimeLabel(elapsedSeconds)</div>
 		</div>
+		@if (countdownSeconds > 0)
+		{
+			<div class="session-countdown" role="status" aria-live="polite">
+				<span class="eyebrow">GET READY</span>
+				<strong>Session starts in @countdownSeconds s</strong>
+			</div>
+		}
 		<div class="live-grid">
 			<div class="camera-stage">
 				@if (cameraEnabled)
@@ -55,8 +62,8 @@
 				<div class="rep-controls">
 					@if (!poseEnabled)
 					{
-						<button class="btn btn-primary" @onclick="AddRep">+ Add rep</button>
-						<button class="btn btn-ghost" @onclick="AddFailedRep">Failed rep</button>
+						<button class="btn btn-primary" disabled="@(paused || countdownSeconds > 0)" @onclick="AddRep">+ Add rep</button>
+						<button class="btn btn-ghost" disabled="@(paused || countdownSeconds > 0)" @onclick="AddFailedRep">Failed rep</button>
 					}
 					else
 					{
@@ -65,7 +72,7 @@
 				</div>
 				<div class="session-controls">
 					<button class="btn btn-outline" @onclick="TogglePause">@(paused ? "Resume" : "Pause")</button>
-					<button class="btn btn-error" @onclick="FinishSessionAsync">Finish session</button>
+					<button class="btn btn-error" @onclick="FinishSessionAsync">@(countdownSeconds > 0 ? "Cancel session" : "Finish session")</button>
 				</div>
 			</aside>
 		</div>
@@ -179,6 +186,7 @@ else
 	private int reps;
 	private int failedReps;
 	private int elapsedSeconds;
+	private int countdownSeconds;
 	private int lastRecordedRepCount;
 	private List<int> repsPerMinute = [];
 	private bool isRunning;
@@ -258,12 +266,13 @@ else
 		reps = 0;
 		failedReps = 0;
 		elapsedSeconds = 0;
+		countdownSeconds = 10;
 		lastRecordedRepCount = 0;
 		repsPerMinute = [];
 		Counter.Reset();
 		counterState = Counter.State;
-		startedAt = DateTimeOffset.UtcNow;
 		cameraMessage = "";
+		timerCancellation?.Dispose();
 		timerCancellation = new CancellationTokenSource();
 		cameraEnabled = cameraEnabled || remoteMode;
 		cameraStartsAfterRender = cameraEnabled;
@@ -292,6 +301,11 @@ else
 			if (remoteMode)
 			{
 				var connection = await JS.InvokeAsync<RemoteCameraConnection>("skollRemoteCamera.startHost", "session-camera", dotnetReference);
+				if (!isRunning)
+				{
+					await StopCameraAsync();
+					return;
+				}
 				remoteUrl = connection.RemoteUrl;
 				remoteQrDataUrl = CreateQrDataUrl(remoteUrl);
 				cameraMessage = "Waiting for the second device to connect.";
@@ -300,6 +314,11 @@ else
 			else
 			{
 				cameraMessage = await JS.InvokeAsync<string>("skollCamera.start", "session-camera");
+				if (!isRunning)
+				{
+					await StopCameraAsync();
+					return;
+				}
 				await StartPoseAndRecordingAsync();
 			}
 		}
@@ -320,6 +339,7 @@ else
 	[JSInvokable]
 	public Task OnRemoteCameraConnected()
 	{
+		if (!isRunning) return Task.CompletedTask;
 		cameraMessage = "Remote camera connected. Automatic pose counting is active.";
 		return InvokeAsync(async () =>
 		{
@@ -338,7 +358,7 @@ else
 	[JSInvokable]
 	public Task OnPoseDetected(PoseKeypoint[] keypoints, int frameHeight, double timestampMs)
 	{
-		if (!isRunning || paused) return Task.CompletedTask;
+		if (!isRunning || paused || countdownSeconds > 0) return Task.CompletedTask;
 		Counter.Configure(ExerciseKey, side.ToLowerInvariant(), settings.CameraView, settings.ElbowFixationSeconds, settings.ElbowAngleMin);
 		counterState = Counter.Process(keypoints, frameHeight, timestampMs);
 		reps = counterState.Count;
@@ -354,7 +374,15 @@ else
 		{
 			while (await timer.WaitForNextTickAsync(cancellationToken))
 			{
-				if (!paused) elapsedSeconds++;
+				if (!paused)
+				{
+					if (countdownSeconds > 0)
+					{
+						countdownSeconds--;
+						if (countdownSeconds == 0) startedAt = DateTimeOffset.UtcNow;
+					}
+					else elapsedSeconds++;
+				}
 				await InvokeAsync(StateHasChanged);
 				if (!paused && (elapsedSeconds >= LimitSeconds || (format == "FOR TIME" && reps >= goal)))
 				{
@@ -368,18 +396,30 @@ else
 
 	private void AddRep()
 	{
+		if (!isRunning || paused || countdownSeconds > 0) return;
 		reps++;
 		RecordNewReps();
 	}
-	private void AddFailedRep() => failedReps++;
+	private void AddFailedRep()
+	{
+		if (!isRunning || paused || countdownSeconds > 0) return;
+		failedReps++;
+	}
 	private void TogglePause() => paused = !paused;
 
 	private async Task FinishSessionAsync()
 	{
 		if (!isRunning) return;
+		var cancelledDuringCountdown = countdownSeconds > 0;
 		timerCancellation?.Cancel();
 		isRunning = false;
+		countdownSeconds = 0;
 		await StopCameraAsync();
+		if (cancelledDuringCountdown)
+		{
+			await InvokeAsync(StateHasChanged);
+			return;
+		}
 		var rpmStats = ComputeRpmStats();
 		await Store.SaveAsync(new SessionRecord
 		{
@@ -465,6 +505,11 @@ else
 		try
 		{
 			await JS.InvokeVoidAsync("skollPose.start", "session-camera", dotnetReference);
+			if (!isRunning)
+			{
+				await JS.InvokeVoidAsync("skollPose.stop", "session-camera");
+				return;
+			}
 			poseEnabled = true;
 			cameraMessage = "Automatic pose counting is active.";
 		}
@@ -497,6 +542,7 @@ else
 
 	public async ValueTask DisposeAsync()
 	{
+		isRunning = false;
 		timerCancellation?.Cancel();
 		timerCancellation?.Dispose();
 		await StopCameraAsync();
