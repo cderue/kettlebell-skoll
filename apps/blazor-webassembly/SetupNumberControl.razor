@@ -1,0 +1,25 @@
+<div class="setup-number">
+    <label for="@Id">@Label <span>@Min@Unit – @Max@Unit</span></label>
+    <div class="setup-stepper">
+        <button type="button" aria-label="@DecreaseLabel" disabled="@(Value <= Min)" @onclick="() => ChangeAsync(Value - Step)">−</button>
+        <output for="@Id">@Value<small>@Unit</small></output>
+        <button type="button" aria-label="@IncreaseLabel" disabled="@(Value >= Max)" @onclick="() => ChangeAsync(Value + Step)">+</button>
+    </div>
+    <input id="@Id" class="range range-primary" type="range" min="@Min" max="@Max" step="@SliderStep" @bind:get="Value" @bind:set="ChangeAsync" @bind:event="oninput" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string DecreaseLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string IncreaseLabel { get; set; } = "";
+    [Parameter] public string Unit { get; set; } = "";
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; }
+    [Parameter] public int Step { get; set; } = 1;
+    [Parameter] public int SliderStep { get; set; } = 1;
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+
+    private Task ChangeAsync(int value) => ValueChanged.InvokeAsync(Math.Clamp(value, Min, Max));
+}

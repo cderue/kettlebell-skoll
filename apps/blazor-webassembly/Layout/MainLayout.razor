@@ -7,7 +7,7 @@
         <aside class="side-rail @(sidebarOpen ? "is-open" : "")" id="main-navigation" aria-label="@Localization.Translate("Main navigation", "Navigation principale")">
             <a class="brand-lockup" href="/" aria-label="@Localization.Translate("Kettlebell Skoll home", "Accueil Kettlebell Skoll")">
                 <span class="brand-mark">KS</span>
-                <span><strong>SKOLL ATHLETICS</strong><small>IKMF CERTIFIED</small></span>
+                <span><strong>KETTLEBELL SKOLL</strong><span class="badge badge-xs badge-primary version-badge">v2.4</span></span>
             </a>
             <NavMenu OnNavigate="CloseSidebar" />
             <div class="rail-footer"><span>ENGINE <strong>WASM</strong></span><span>VERSION <strong>.NET 10</strong></span></div>
@@ -22,29 +22,7 @@
                     <button class="mobile-menu-button" type="button" aria-label="@Localization.Translate("Open navigation", "Ouvrir la navigation")" aria-controls="main-navigation" aria-expanded="@(sidebarOpen ? "true" : "false")" @onclick="ToggleSidebar">
                         <span></span><span></span><span></span>
                     </button>
-                    <div><span class="top-kicker">@Localization.Translate("IKMF TRAINING SYSTEM", "SYSTÈME D’ENTRAÎNEMENT IKMF")</span><strong class="top-title">Kettlebell Skoll <span class="badge badge-xs badge-primary version-badge">v2.4</span></strong></div>
-                </div>
-                <div class="top-actions">
-                    <div class="profile-dropdown">
-                        <button class="profile-trigger" type="button" aria-expanded="@(profileMenuOpen ? "true" : "false")" @onclick="ToggleProfileMenu">
-                            <span class="profile-label">@Localization.Translate("Athlete profile", "Profil athlète")</span>
-                            <span class="profile-chevron" aria-hidden="true">⌄</span>
-                        </button>
-                        @if (profileMenuOpen)
-                        {
-                            <div class="profile-menu">
-                                <span class="profile-menu-title">@Localization.Translate("Athlete", "Athlète")</span>
-                                <NavLink href="/profile" @onclick="CloseProfileMenu">@Localization.Translate("My profile", "Mon profil")</NavLink>
-                                <NavLink href="/history" @onclick="CloseProfileMenu">@Localization.Translate("Session history", "Historique des séances")</NavLink>
-                                <NavLink href="/settings" @onclick="CloseProfileMenu">@Localization.Translate("Settings", "Réglages")</NavLink>
-                            </div>
-                        }
-                    </div>
-                    <div class="language-switch" role="group" aria-label="Language">
-                        <button type="button" class="@(Localization.Current.Code == "fr" ? "is-active" : "")" aria-pressed="@(Localization.Current.Code == "fr" ? "true" : "false")" @onclick="SelectFrenchAsync">FR</button>
-                        <span aria-hidden="true">|</span>
-                        <button type="button" class="@(Localization.Current.Code == "en" ? "is-active" : "")" aria-pressed="@(Localization.Current.Code == "en" ? "true" : "false")" @onclick="SelectEnglishAsync">EN</button>
-                    </div>
+                    <span class="setup-breadcrumb">@Localization.Translate("TRAINING", "ENTRAÎNEMENT") <span aria-hidden="true">/</span> @Localization.Translate("NEW SESSION", "NOUVELLE SÉANCE")</span>
                 </div>
             </header>
             <main class="page-content">
@@ -56,7 +34,6 @@
 
 @code {
     private bool sidebarOpen;
-    private bool profileMenuOpen;
 
     protected override async Task OnInitializedAsync()
     {
@@ -67,16 +44,6 @@
     private void ToggleSidebar() => sidebarOpen = !sidebarOpen;
 
     private void CloseSidebar() => sidebarOpen = false;
-
-    private void ToggleProfileMenu() => profileMenuOpen = !profileMenuOpen;
-
-    private void CloseProfileMenu() => profileMenuOpen = false;
-
-    private Task SelectFrenchAsync() => SelectLanguageAsync("fr");
-
-    private Task SelectEnglishAsync() => SelectLanguageAsync("en");
-
-    private Task SelectLanguageAsync(string code) => Localization.Current.Code == code ? Task.CompletedTask : Localization.ToggleAsync();
 
     private void OnLanguageChanged() => _ = InvokeAsync(StateHasChanged);
 

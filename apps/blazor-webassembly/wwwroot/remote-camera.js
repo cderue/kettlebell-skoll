@@ -53,7 +53,6 @@ window.skollRemoteCamera = (() => {
                     incoming.on('stream', async stream => {
                         await window.skollCamera.attach(videoId, stream);
                         await dotnetReference.invokeMethodAsync('OnRemoteCameraConnected');
-                        await window.skollPose.start(videoId, dotnetReference);
                     });
                     incoming.on('error', error => dotnetReference.invokeMethodAsync('OnRemoteCameraError', error.message ?? String(error)));
                 });

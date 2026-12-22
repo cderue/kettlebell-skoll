@@ -1,5 +1,6 @@
 ﻿@page "/"
 @page "/session"
+@inherits LocalizedComponentBase
 @inject IJSRuntime JS
 @inject WorkoutStore Store
 @inject RepCounter Counter
@@ -9,14 +10,17 @@
 
 <PageTitle>Live Session | Kettlebell Skoll</PageTitle>
 
-<section class="page-heading">
+<div class="session-page @(isRunning ? "session-page--live" : "session-setup")">
+@if (!isRunning)
+{
+<section class="page-heading session-setup-heading">
 	<div>
-		<span class="eyebrow">TRAINING / NEW WORKOUT</span>
-		<h1>Set up your session</h1>
-		<p>Choose a format, tune the load, then start your timer.</p>
+		<h1>@T("Set up your session", "Configurer la séance")</h1>
+		<p>@T("Choose a format, tune the load, then start your timer.", "Choisissez un format, ajustez la charge et lancez votre séance.")</p>
 	</div>
-	<span class="format-chip">LOCAL SESSION</span>
+	<button class="btn btn-primary button-start" @onclick="StartSessionAsync">@T("Start session", "Démarrer la séance") <span aria-hidden="true">→</span></button>
 </section>
+}
 
 @if (isRunning)
 {
@@ -25,13 +29,6 @@
 			<div><span class="eyebrow">LIVE SESSION / @exercise.ToUpperInvariant()</span><h1>@format</h1></div>
 			<div class="live-clock">@TimeLabel(elapsedSeconds)</div>
 		</div>
-		@if (countdownSeconds > 0)
-		{
-			<div class="session-countdown" role="status" aria-live="polite">
-				<span class="eyebrow">GET READY</span>
-				<strong>Session starts in @countdownSeconds s</strong>
-			</div>
-		}
 		<div class="live-grid">
 			<div class="camera-stage">
 				@if (cameraEnabled)
@@ -52,6 +49,15 @@
 					</div>
 				}
 				@if (!string.IsNullOrWhiteSpace(cameraMessage)) { <p class="inline-message">@cameraMessage</p> }
+				@if (countdownSeconds > 0)
+				{
+					<div class="session-countdown" role="status" aria-live="polite" aria-atomic="true">
+						<span class="eyebrow">@T("GET READY", "PRÉPAREZ-VOUS")</span>
+						<strong aria-hidden="true">@countdownSeconds</strong>
+						<span class="countdown-caption">@T($"Session starts in {countdownSeconds} s", $"Début de la séance dans {countdownSeconds} s")</span>
+						@if (paused) { <span class="countdown-caption">@T("Paused", "En pause")</span> }
+					</div>
+				}
 			</div>
 			<aside class="live-stats">
 				<span class="eyebrow">REPETITIONS</span>
@@ -68,6 +74,16 @@
 					else
 					{
 						<span class="pose-status"><span class="live-dot"></span> AUTO COUNTING · @counterState.Phase.ToUpperInvariant()</span>
+						@if (ExerciseKey == "half-snatch")
+						{
+							<details class="text-sm break-words">
+								<summary>Half-snatch diagnostics</summary>
+								<p>@T("Fixation monitoring:", "Contrôle de fixation :") @(settings.MonitorElbowFixation ? T("Enabled", "Activé") : T("Disabled (overhead and descent still required)", "Désactivé (overhead et descente toujours requis)"))</p>
+								<p>Live: @counterState.PoseDiagnostic</p>
+								<p>Last attempt: @(counterState.LastAttemptDiagnostic ?? "No completed attempt")</p>
+								<p>overhead-not-reached: wrist never crossed the overhead threshold. elbow-fixation-not-met: required continuous elbow extension was not observed. tracking-lost: waiting for the locked wrist.</p>
+							</details>
+						}
 					}
 				</div>
 				<div class="session-controls">
@@ -83,91 +99,92 @@ else
 	<div class="setup-grid">
 		<div class="setup-sections">
 		<section class="setup-panel">
-			<div class="section-heading"><span>01</span><h2>Workout format</h2></div>
-			<div class="format-selector" role="group" aria-label="Workout format">
+			<div class="section-heading"><span>01</span><h2>@T("Workout format", "Format de séance")</h2></div>
+			<div class="format-selector" role="group" aria-label="@T("Workout format", "Format de séance")">
 				@foreach (var value in formats)
 				{
 					<button type="button" class="btn btn-sm join-item @(format == value ? "btn-primary" : "btn-ghost")" aria-pressed="@(format == value ? "true" : "false")" @onclick="() => SetFormat(value)">@value</button>
 				}
 			</div>
 
-			<div class="field-grid">
+			<div class="setup-parameters @(format == "TABATA" ? "setup-parameters--tabata" : "")">
 				@if (format == "AMRAP")
 				{
-					<label class="field field-card"><span>Duration (minutes)</span><div class="range-control"><input type="range" min="5" max="60" step="1" class="range range-xs range-primary" aria-label="Duration in minutes" @bind="durationMinutes" @bind:event="oninput" /><div class="range-labels"><span>5 min</span><strong>@durationMinutes min</strong><span>60 min</span></div></div></label>
-					<label class="field field-card"><span>Rep goal</span><div class="range-control"><input type="range" min="1" max="1000" step="1" class="range range-xs range-primary" aria-label="Rep goal" @bind="goal" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@goal reps</strong><span>1000</span></div></div></label>
+					<SetupNumberControl Id="amrap-duration" Label="@T("Duration", "Durée")" Unit=" min" Min="5" Max="60" @bind-Value="durationMinutes" DecreaseLabel="@T("Decrease duration", "Réduire la durée")" IncreaseLabel="@T("Increase duration", "Augmenter la durée")" />
+					<SetupNumberControl Id="amrap-goal" Label="@T("Rep goal", "Objectif de répétitions")" Min="1" Max="1000" @bind-Value="goal" DecreaseLabel="@T("Decrease rep goal", "Réduire l’objectif")" IncreaseLabel="@T("Increase rep goal", "Augmenter l’objectif")" />
 				}
 				else if (format == "EMOM")
 				{
-					<label class="field field-card"><span>Duration</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="EMOM duration in minutes" @bind="durationMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@durationMinutes min</strong><span>180 min</span></div></div></label>
-					<label class="field field-card"><span>Work each minute</span><div class="range-control"><input type="range" min="1" max="59" step="1" class="range range-xs range-primary" aria-label="EMOM work interval in seconds" @bind="workSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 sec</span><strong>@workSeconds sec</strong><span>59 sec</span></div></div></label>
+					<SetupNumberControl Id="emom-duration" Label="@T("Duration", "Durée")" Unit=" min" Min="1" Max="180" @bind-Value="durationMinutes" DecreaseLabel="@T("Decrease duration", "Réduire la durée")" IncreaseLabel="@T("Increase duration", "Augmenter la durée")" />
+					<SetupNumberControl Id="emom-work" Label="@T("Work each minute", "Travail par minute")" Unit=" s" Min="1" Max="59" Step="5" @bind-Value="workSeconds" DecreaseLabel="@T("Decrease work", "Réduire le travail")" IncreaseLabel="@T("Increase work", "Augmenter le travail")" />
 				}
 				else if (format == "FOR TIME")
 				{
-					<label class="field field-card"><span>Target reps</span><div class="range-control"><input type="range" min="1" max="1000" step="1" class="range range-xs range-primary" aria-label="Target repetitions" @bind="goal" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@goal reps</strong><span>1000</span></div></div></label>
-					<label class="field field-card"><span>Time cap</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="Time cap in minutes" @bind="durationMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@durationMinutes min</strong><span>180 min</span></div></div></label>
+					<SetupNumberControl Id="target-reps" Label="@T("Target reps", "Répétitions cibles")" Min="1" Max="1000" @bind-Value="goal" DecreaseLabel="@T("Decrease target", "Réduire la cible")" IncreaseLabel="@T("Increase target", "Augmenter la cible")" />
+					<SetupNumberControl Id="time-cap" Label="@T("Time cap", "Temps limite")" Unit=" min" Min="1" Max="180" @bind-Value="durationMinutes" DecreaseLabel="@T("Decrease time cap", "Réduire le temps limite")" IncreaseLabel="@T("Increase time cap", "Augmenter le temps limite")" />
 				}
 				else
 				{
-					<label class="field field-card"><span>Rounds</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata rounds" @bind="rounds" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@rounds rounds</strong><span>60</span></div></div></label>
-					<label class="field field-card"><span>Work</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata work interval in seconds" @bind="workSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 sec</span><strong>@workSeconds sec</strong><span>60 sec</span></div></div></label>
-					<label class="field field-card field-wide"><span>Rest</span><div class="range-control"><input type="range" min="0" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata rest interval in seconds" @bind="restSeconds" @bind:event="oninput" /><div class="range-labels"><span>0 sec</span><strong>@restSeconds sec</strong><span>60 sec</span></div></div></label>
+					<SetupNumberControl Id="tabata-rounds" Label="@T("Rounds", "Tours")" Min="1" Max="60" @bind-Value="rounds" DecreaseLabel="@T("Decrease rounds", "Réduire les tours")" IncreaseLabel="@T("Increase rounds", "Augmenter les tours")" />
+					<SetupNumberControl Id="tabata-work" Label="@T("Work", "Travail")" Unit=" s" Min="1" Max="60" Step="5" @bind-Value="workSeconds" DecreaseLabel="@T("Decrease work", "Réduire le travail")" IncreaseLabel="@T("Increase work", "Augmenter le travail")" />
+					<SetupNumberControl Id="tabata-rest" Label="@T("Rest", "Repos")" Unit=" s" Min="0" Max="60" Step="5" @bind-Value="restSeconds" DecreaseLabel="@T("Decrease rest", "Réduire le repos")" IncreaseLabel="@T("Increase rest", "Augmenter le repos")" />
 				}
 			</div>
 		</section>
 
 		<section class="setup-panel">
-			<div class="section-heading"><span>02</span><h2>Movement setup</h2></div>
+			<div class="section-heading"><span>02</span><h2>@T("Movement setup", "Configuration du mouvement")</h2></div>
 			<div class="field-grid field-grid--movement">
-				<label class="field field-card"><span>Exercise</span>
+				<label class="field field-card"><span>@T("Exercise", "Exercice")</span>
 					<select class="select select-bordered w-full" @bind="exercise">
 						@foreach (var item in exercises) { <option value="@item">@item</option> }
 					</select>
 				</label>
-				<div class="field field-card"><span>Active hand</span><div class="join segmented-control" role="group" aria-label="Active hand">
-					<button type="button" class="btn btn-sm join-item @(side == "Left" ? "btn-primary" : "btn-ghost")" aria-pressed="@(side == "Left" ? "true" : "false")" @onclick="SelectLeftSide">Left</button>
+				<div class="field field-card"><span>@T("Active hand", "Main active")</span><div class="join segmented-control" role="group" aria-label="@T("Active hand", "Main active")">
+					<button type="button" class="btn btn-sm join-item @(side == "Left" ? "btn-primary" : "btn-ghost")" aria-pressed="@(side == "Left" ? "true" : "false")" @onclick="SelectLeftSide">@T("Left", "Gauche")</button>
 					<button type="button" class="btn btn-sm join-item @(side == "Auto" ? "btn-primary" : "btn-ghost")" aria-pressed="@(side == "Auto" ? "true" : "false")" @onclick="SelectAutoSide">Auto</button>
-					<button type="button" class="btn btn-sm join-item @(side == "Right" ? "btn-primary" : "btn-ghost")" aria-pressed="@(side == "Right" ? "true" : "false")" @onclick="SelectRightSide">Right</button>
+					<button type="button" class="btn btn-sm join-item @(side == "Right" ? "btn-primary" : "btn-ghost")" aria-pressed="@(side == "Right" ? "true" : "false")" @onclick="SelectRightSide">@T("Right", "Droite")</button>
 				</div></div>
 			</div>
 			<div class="movement-load-grid">
-				<label class="field field-card"><span>Kettlebell load</span><div class="range-control"><input type="range" min="2" max="48" step="2" class="range range-xs range-primary" aria-label="Kettlebell load in kilograms" @bind="weightKg" @bind:event="oninput" /><div class="range-labels"><span>2 kg</span><strong>@weightKg kg</strong><span>48 kg</span></div></div></label>
-				<div class="field field-card"><span>Kettlebells</span><div class="join segmented-control" role="group" aria-label="Number of kettlebells">
+				<SetupNumberControl Id="kettlebell-load" Label="@T("Kettlebell load", "Charge kettlebell")" Unit=" kg" Min="2" Max="48" Step="2" SliderStep="2" @bind-Value="weightKg" DecreaseLabel="@T("Decrease load", "Réduire la charge")" IncreaseLabel="@T("Increase load", "Augmenter la charge")" />
+				<div class="field field-card"><span>@T("Kettlebells", "Kettlebells")</span><div class="join segmented-control" role="group" aria-label="@T("Number of kettlebells", "Nombre de kettlebells")">
 					<button type="button" class="btn btn-sm join-item @(kettlebellCount == 1 ? "btn-primary" : "btn-ghost")" aria-pressed="@(kettlebellCount == 1 ? "true" : "false")" @onclick="() => SetKettlebellCount(1)">1 KB</button>
 					<button type="button" class="btn btn-sm join-item @(kettlebellCount == 2 ? "btn-primary" : "btn-ghost")" aria-pressed="@(kettlebellCount == 2 ? "true" : "false")" @onclick="() => SetKettlebellCount(2)">2 KB</button>
-				</div></div>
+				</div><small class="total-load">@T("Total load", "Masse totale") : @(weightKg * kettlebellCount) kg</small></div>
 			</div>
-			<button class="movement-add-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Add Movement</button>
 		</section>
 		</div>
 
 		<aside class="session-summary">
-			<span class="eyebrow">SESSION SUMMARY</span>
+			<span class="eyebrow">@T("SESSION SUMMARY", "RÉSUMÉ DE LA SÉANCE")</span>
 			<h2>@exercise</h2>
+			<div class="summary-duration"><strong>@TimeLabel(LimitSeconds)</strong><div><span>@T(format == "FOR TIME" ? "Time cap" : "Total duration", format == "FOR TIME" ? "Temps limite" : "Durée totale")</span><span class="summary-format">@format</span></div></div>
 			<p>@Summary</p>
-			<div class="summary-rule"></div>
-			<div class="stat-pair"><span>Hand</span><strong>@side</strong></div>
-			<div class="stat-pair"><span>Load</span><strong>@weightKg kg × @kettlebellCount</strong></div>
-			<div class="summary-kettlebell" aria-hidden="true">
-				<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:@KettlebellColor">
-					<path d="M30 40C30 18 70 18 70 40" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
-					<circle cx="50" cy="62" r="28" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="6" />
-					<text x="50" y="66" fill="currentColor" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" text-anchor="middle">@weightKg kg</text>
+			<div class="summary-kettlebell" aria-hidden="true" style="--bell-color:@KettlebellColor">
+				<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+					<path d="M30 40 C26 16,74 16,70 40" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+					<path d="M22 60 C22 42,34 35,50 35 C66 35,78 42,78 60 C78 78,66 88,50 88 C34 88,22 78,22 60 Z" stroke="currentColor" stroke-width="5.5" fill="#151924" />
+					<text x="50" y="67" fill="#fff" font-family="Inter, sans-serif" font-size="14" font-weight="700" text-anchor="middle">@weightKg<tspan x="50" dy="11" font-size="7">KG</tspan></text>
 				</svg>
 			</div>
+			<div class="summary-metadata"><div><span>@T("Hand", "Main")</span><strong>@SideLabel</strong></div><div><span>@T("Load", "Charge")</span><strong>@weightKg kg × @kettlebellCount</strong></div></div>
 			<div class="camera-options">
-				<label class="camera-toggle"><span>Use a second device as camera</span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="remoteMode" /></label>
-				@if (!remoteMode) { <label class="camera-toggle"><span>Use this device camera</span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="cameraEnabled" /></label> }
+				<span>@T("Camera", "Caméra")</span>
+				<div class="camera-mode-selector segmented-control" role="group" aria-label="@T("Camera mode", "Mode caméra")">
+					<button type="button" class="btn btn-sm @(!remoteMode && cameraEnabled ? "btn-primary" : "btn-ghost")" aria-pressed="@(!remoteMode && cameraEnabled ? "true" : "false")" @onclick="() => SelectCameraMode(false, true)">@T("This device", "Cet appareil")</button>
+					<button type="button" class="btn btn-sm @(remoteMode ? "btn-primary" : "btn-ghost")" aria-pressed="@(remoteMode ? "true" : "false")" @onclick="() => SelectCameraMode(true, true)">@T("2nd device", "2nd appareil")</button>
+				</div>
 			</div>
 			@if (remoteMode && remoteUrl is null)
 			{
-				<button class="btn btn-secondary button-start" @onclick="PrepareRemoteCameraAsync">Prepare remote camera</button>
+				<p class="setup-help">@T("A connection QR code will appear when the session starts.", "Le QR code de connexion apparaîtra au démarrage de la séance.")</p>
 			}
 			@if (!string.IsNullOrWhiteSpace(cameraMessage)) { <p class="inline-message">@cameraMessage</p> }
-			<button class="btn btn-primary button-start" @onclick="StartSessionAsync">Start session <span aria-hidden="true">→</span></button>
 		</aside>
 	</div>
 }
+</div>
 
 @code {
 	private static readonly string[] formats = ["AMRAP", "EMOM", "FOR TIME", "TABATA"];
@@ -206,7 +223,7 @@ else
 	protected override async Task OnInitializedAsync()
 	{
 		settings = await Store.LoadStateAsync("half-snatch-settings", new AppSettings());
-		Counter.Configure(ExerciseKey, side.ToLowerInvariant(), settings.CameraView, settings.ElbowFixationSeconds, settings.ElbowAngleMin);
+		Counter.Configure(ExerciseKey, side.ToLowerInvariant(), settings.CameraView, settings.ElbowFixationSeconds, settings.ElbowAngleMin, settings.MonitorElbowFixation);
 	}
 
 	private string ExerciseKey => exercise.ToLowerInvariant() switch
@@ -224,12 +241,13 @@ else
 
 	private string Summary => format switch
 	{
-		"AMRAP" => $"{durationMinutes} min AMRAP · {goal} rep goal",
-		"EMOM" => $"{durationMinutes} min · {workSeconds}s work each minute",
-		"FOR TIME" => $"{goal} reps · {durationMinutes} min time cap",
-		_ => $"{rounds} rounds · {workSeconds}s work / {restSeconds}s rest"
+		"AMRAP" => T($"{durationMinutes} min AMRAP · {goal} rep goal", $"{durationMinutes} min AMRAP · objectif {goal} répétitions"),
+		"EMOM" => T($"{durationMinutes} min · {workSeconds}s work each minute", $"{durationMinutes} min · {workSeconds} s de travail par minute"),
+		"FOR TIME" => T($"{goal} reps · {durationMinutes} min time cap", $"{goal} répétitions · limite {durationMinutes} min"),
+		_ => T($"{rounds} rounds · {workSeconds}s work / {restSeconds}s rest", $"{rounds} tours · {workSeconds} s de travail / {restSeconds} s de repos")
 	};
 
+	private string SideLabel => side switch { "Left" => T("Left", "Gauche"), "Right" => T("Right", "Droite"), _ => "Auto" };
 	private int LimitSeconds => format == "TABATA" ? rounds * (workSeconds + restSeconds) : durationMinutes * 60;
 	private string KettlebellColor => weightKg switch
 	{
@@ -247,9 +265,16 @@ else
 	private void SetFormat(string value)
 	{
 		format = value;
+		durationMinutes = Math.Clamp(durationMinutes, value == "AMRAP" ? 5 : 1, value == "AMRAP" ? 60 : 180);
+		if (value == "EMOM") workSeconds = Math.Min(workSeconds, 59);
 		if (value == "FOR TIME") goal = 100;
 	}
 
+	private void SelectCameraMode(bool remote, bool enabled)
+	{
+		remoteMode = remote;
+		cameraEnabled = enabled;
+	}
 	private void SelectLeftSide() => side = "Left";
 
 	private void SelectAutoSide() => side = "Auto";
@@ -329,13 +354,6 @@ else
 		}
 	}
 
-	private async Task PrepareRemoteCameraAsync()
-	{
-		cameraEnabled = true;
-		remoteMode = true;
-		await StartSessionAsync();
-	}
-
 	[JSInvokable]
 	public Task OnRemoteCameraConnected()
 	{
@@ -359,7 +377,7 @@ else
 	public Task OnPoseDetected(PoseKeypoint[] keypoints, int frameHeight, double timestampMs)
 	{
 		if (!isRunning || paused || countdownSeconds > 0) return Task.CompletedTask;
-		Counter.Configure(ExerciseKey, side.ToLowerInvariant(), settings.CameraView, settings.ElbowFixationSeconds, settings.ElbowAngleMin);
+		Counter.Configure(ExerciseKey, side.ToLowerInvariant(), settings.CameraView, settings.ElbowFixationSeconds, settings.ElbowAngleMin, settings.MonitorElbowFixation);
 		counterState = Counter.Process(keypoints, frameHeight, timestampMs);
 		reps = counterState.Count;
 		RecordNewReps();
@@ -463,7 +481,8 @@ else
 			catch (JSException) { }
 		}
 		poseEnabled = false;
-		cameraEnabled = false;
+		// Returning to setup must select its visible local-camera option.
+		cameraEnabled = !isRunning;
 	}
 
 	private void RecordNewReps()

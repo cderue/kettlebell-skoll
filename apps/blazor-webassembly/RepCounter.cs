@@ -1,11 +1,14 @@
 namespace KettlebellSkoll.Blazor;
 
-/// <summary>Counts repetitions from MediaPipe pose landmarks.</summary>
+/// <summary>Counts repetitions from pose landmarks.</summary>
 public sealed class RepCounter
 {
     private const float ScoreThreshold = 0.4f;
     private const float BackswingThreshold = 0.68f;
+    private const int HalfSnatchRiseFrames = 2;
+    private static readonly string[] WristNames = ["left_wrist", "right_wrist"];
     private readonly RepCounterState state = new();
+    private readonly Dictionary<string, (float Y, int RisingFrames)> wristMotion = new(StringComparer.Ordinal);
     private string side = "auto";
     private string cameraView = "front";
     private string exercise = "half-snatch";
@@ -16,11 +19,18 @@ public sealed class RepCounter
     private double currentTimestampMs;
     private double elbowAngleMin = 165;
     private double elbowHoldMs = 1000;
+    private bool monitorElbowFixation = true;
     private bool attemptInProgress;
     private bool reachedTop;
+    private bool elbowFixationSatisfied;
     private bool armTouchedTorso;
     private double chinNormY = 0.4;
     private double sternumNormY = 0.45;
+    private double bestElbowHeldMs;
+    private double? bestElbowAngle;
+    private double minimumWristY = double.PositiveInfinity;
+    private double currentWristY;
+    private string poseMeasurements = "";
 
     /// <summary>Gets the latest counter state.</summary>
     public RepCounterState State => state;
@@ -31,7 +41,8 @@ public sealed class RepCounter
     /// <param name="view">The camera view.</param>
     /// <param name="fixationSeconds">Required elbow fixation time.</param>
     /// <param name="minimumElbowAngle">Minimum lockout angle.</param>
-    public void Configure(string exerciseType, string activeSide, string view, double fixationSeconds, double minimumElbowAngle)
+    /// <param name="monitorElbowFixation">Whether half-snatch elbow fixation must be validated.</param>
+    public void Configure(string exerciseType, string activeSide, string view, double fixationSeconds, double minimumElbowAngle, bool monitorElbowFixation = true)
     {
         if (exercise != exerciseType || side != activeSide || cameraView != view)
             Reset();
@@ -40,6 +51,14 @@ public sealed class RepCounter
         cameraView = view;
         elbowHoldMs = Math.Max(0, fixationSeconds * 1000);
         elbowAngleMin = Math.Clamp(minimumElbowAngle, 0, 180);
+        if (this.monitorElbowFixation != monitorElbowFixation)
+        {
+            elbowHeldMs = 0;
+            elbowExtendedStartMs = null;
+            elbowFixationSatisfied = false;
+            bestElbowHeldMs = 0;
+        }
+        this.monitorElbowFixation = monitorElbowFixation;
     }
 
     /// <summary>Clears the current counter and movement phase.</summary>
@@ -50,12 +69,20 @@ public sealed class RepCounter
         state.Phase = "waiting";
         state.DetectedSide = null;
         state.ElbowAngle = null;
+        state.PoseDiagnostic = null;
+        state.LastAttemptDiagnostic = null;
+        poseMeasurements = "";
         lockedWristName = null;
         lastWristName = null;
+        wristMotion.Clear();
         elbowHeldMs = 0;
         elbowExtendedStartMs = null;
         attemptInProgress = false;
         reachedTop = false;
+        elbowFixationSatisfied = false;
+        bestElbowHeldMs = 0;
+        bestElbowAngle = null;
+        minimumWristY = double.PositiveInfinity;
         armTouchedTorso = false;
     }
 
@@ -68,8 +95,19 @@ public sealed class RepCounter
     {
         if (frameHeight <= 0) return state;
         currentTimestampMs = timestampMs;
-        var wrist = ActiveWrist(keypoints);
-        if (wrist is null) return state;
+        var wrist = ActiveWrist(keypoints, out var wristIsRising);
+        if (wrist is null)
+        {
+            if (exercise == "half-snatch")
+            {
+                state.ElbowAngle = null;
+                elbowExtendedStartMs = null;
+                if (!elbowFixationSatisfied) elbowHeldMs = 0;
+                poseMeasurements = PoseMeasurements(keypoints, frameHeight);
+                state.PoseDiagnostic = $"tracking-lost; locked={lockedWristName ?? side}; fixation-monitoring={FixationMonitoringStatus}; {poseMeasurements}";
+            }
+            return state;
+        }
 
         lastWristName = wrist.Name;
         state.DetectedSide = wrist.Name.StartsWith("left", StringComparison.Ordinal) ? "left" : "right";
@@ -79,6 +117,17 @@ public sealed class RepCounter
             armTouchedTorso = true;
 
         var normalizedY = wrist.Y / frameHeight;
+        currentWristY = normalizedY;
+        if (exercise == "half-snatch")
+        {
+            poseMeasurements = PoseMeasurements(keypoints, frameHeight);
+            if (attemptInProgress)
+            {
+                minimumWristY = Math.Min(minimumWristY, normalizedY);
+                if (state.ElbowAngle is double angle)
+                    bestElbowAngle = Math.Max(bestElbowAngle ?? angle, angle);
+            }
+        }
         switch (exercise)
         {
             case "swing": UpdateCycle(normalizedY, 0.45, BackswingThreshold, true); break;
@@ -92,22 +141,27 @@ public sealed class RepCounter
             case "deadlift":
             case "rdl": UpdateCycle(normalizedY, 0.58, 0.78, true); break;
             case "pushup": UpdatePushup(keypoints, timestampMs); break;
-            default: UpdateHalfSnatch(normalizedY, timestampMs); break;
+            default: UpdateHalfSnatch(normalizedY, timestampMs, wristIsRising); break;
         }
 
         UpdateElbowHold(timestampMs);
+        if (exercise == "half-snatch")
+        {
+            state.PoseDiagnostic = FormattableString.Invariant(
+                $"phase={state.Phase}; hand={state.DetectedSide}; view={cameraView}; fixation-monitoring={FixationMonitoringStatus}; overhead={reachedTop}; elbow={state.ElbowAngle:0.0}/{elbowAngleMin:0.0}deg; hold={elbowHeldMs:0}/{elbowHoldMs:0}ms; {poseMeasurements}");
+        }
         return state;
     }
 
-    private void UpdateHalfSnatch(double y, double now)
+    private void UpdateHalfSnatch(double y, double now, bool wristIsRising)
     {
-        var top = cameraView == "profile" ? 0.32 : 0.28;
+        var top = WristOverheadThreshold;
         switch (state.Phase)
         {
             case "waiting":
             case "backswing":
                 if (y <= top) { StartAttempt(); EnterTop(now); }
-                else if (y <= BackswingThreshold) { StartAttempt(); state.Phase = "drive"; }
+                else if (y <= BackswingThreshold && (side != "auto" || wristIsRising)) { StartAttempt(); state.Phase = "drive"; }
                 else state.Phase = "backswing";
                 break;
             case "drive":
@@ -197,22 +251,34 @@ public sealed class RepCounter
 
     private void UpdateElbowHold(double now)
     {
-        if (!attemptInProgress) return;
+        if (!attemptInProgress || exercise != "half-snatch" || !monitorElbowFixation) return;
         var extended = state.ElbowAngle is not null && state.ElbowAngle >= elbowAngleMin;
-        if (extended)
+        if (state.Phase == "overhead" && extended)
         {
             if (elbowExtendedStartMs is null) elbowExtendedStartMs = now;
             else
             {
                 elbowHeldMs += now - elbowExtendedStartMs.Value;
                 elbowExtendedStartMs = now;
+                if (elbowHeldMs >= elbowHoldMs) elbowFixationSatisfied = true;
             }
+            if (elbowHoldMs == 0) elbowFixationSatisfied = true;
         }
-        else if (elbowExtendedStartMs is not null)
+        else
         {
-            elbowHeldMs += now - elbowExtendedStartMs.Value;
-            elbowExtendedStartMs = null;
+            if (elbowExtendedStartMs is not null)
+            {
+                if (state.Phase == "descent" && extended)
+                    elbowHeldMs += now - elbowExtendedStartMs.Value;
+                elbowExtendedStartMs = null;
+            }
+
+            if (state.Phase == "overhead" && !extended && !elbowFixationSatisfied)
+                elbowHeldMs = 0;
+            if (elbowHoldMs > 0 && elbowHeldMs >= elbowHoldMs)
+                elbowFixationSatisfied = true;
         }
+        bestElbowHeldMs = Math.Max(bestElbowHeldMs, elbowHeldMs);
     }
 
     private void StartAttempt()
@@ -220,9 +286,13 @@ public sealed class RepCounter
         if (attemptInProgress) return;
         attemptInProgress = true;
         reachedTop = false;
+        elbowFixationSatisfied = false;
         armTouchedTorso = false;
         elbowHeldMs = 0;
         elbowExtendedStartMs = null;
+        bestElbowHeldMs = 0;
+        bestElbowAngle = state.ElbowAngle;
+        minimumWristY = currentWristY;
     }
 
     private void EnterTop(double now)
@@ -236,17 +306,25 @@ public sealed class RepCounter
     {
         if (elbowExtendedStartMs is not null)
         {
-            elbowHeldMs += currentTimestampMs - elbowExtendedStartMs.Value;
+            if (state.ElbowAngle >= elbowAngleMin)
+                elbowHeldMs += currentTimestampMs - elbowExtendedStartMs.Value;
             elbowExtendedStartMs = null;
+            if (elbowHeldMs >= elbowHoldMs) elbowFixationSatisfied = true;
         }
 
         if (attemptInProgress)
         {
             var profileView = cameraView == "profile";
-            var halfSnatchValid = reachedTop && (profileView || elbowHeldMs >= elbowHoldMs);
+            var halfSnatchValid = reachedTop && (!monitorElbowFixation || profileView || elbowHoldMs == 0 || elbowFixationSatisfied);
             var valid = exercise == "swing" ? reachedTop && armTouchedTorso
                 : exercise == "half-snatch" ? halfSnatchValid
                 : reachedTop;
+            if (exercise == "half-snatch")
+            {
+                var reason = valid ? "valid" : !reachedTop ? "overhead-not-reached" : "elbow-fixation-not-met";
+                state.LastAttemptDiagnostic = FormattableString.Invariant(
+                    $"{reason}; end-phase={state.Phase}; hand={state.DetectedSide}; view={cameraView}; fixation-monitoring={FixationMonitoringStatus}; overhead={reachedTop}; min-wrist-y={minimumWristY:0.000} (top<={WristOverheadThreshold:0.000}); end-elbow={state.ElbowAngle:0.0}deg; best-elbow={bestElbowAngle:0.0}/{elbowAngleMin:0.0}deg; best-hold={Math.Max(bestElbowHeldMs, elbowHeldMs):0}/{elbowHoldMs:0}ms; {poseMeasurements}");
+            }
             if (valid) state.Count++;
             else state.Failed++;
         }
@@ -256,23 +334,80 @@ public sealed class RepCounter
         armTouchedTorso = false;
         elbowHeldMs = 0;
         elbowExtendedStartMs = null;
+        elbowFixationSatisfied = false;
         lockedWristName = null;
         state.Phase = "backswing";
     }
 
-    private PoseKeypoint? ActiveWrist(PoseKeypoint[] points)
+    private PoseKeypoint? ActiveWrist(PoseKeypoint[] points, out bool wristIsRising)
     {
-        if (attemptInProgress && lockedWristName is not null)
-        {
-            var locked = Find(points, lockedWristName);
-            if (locked is not null && locked.Score >= ScoreThreshold) return locked;
-        }
         var candidates = points.Where(point => point.Score >= ScoreThreshold && point.Name is "left_wrist" or "right_wrist")
             .Where(point => side == "auto" || point.Name.StartsWith(side, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (candidates.Count == 0) return null;
-        var wrist = candidates.MinBy(point => point.Y)!;
+        foreach (var wristName in WristNames)
+        {
+            var candidate = candidates.FirstOrDefault(point => point.Name == wristName);
+            if (candidate is null)
+            {
+                wristMotion.Remove(wristName);
+                continue;
+            }
+
+            var frames = wristMotion.TryGetValue(wristName, out var previous) && candidate.Y < previous.Y
+                ? previous.RisingFrames + 1
+                : 0;
+            wristMotion[wristName] = (candidate.Y, frames);
+        }
+
+        if (attemptInProgress && lockedWristName is not null)
+        {
+            var locked = candidates.FirstOrDefault(point => point.Name == lockedWristName);
+            if (locked is not null)
+            {
+                wristIsRising = IsWristRising(locked.Name);
+                return locked;
+            }
+            if (exercise == "half-snatch")
+            {
+                wristIsRising = false;
+                return null;
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            wristIsRising = false;
+            return null;
+        }
+
+        var wrist = exercise == "half-snatch" && side == "auto"
+            ? candidates.Where(point => IsWristRising(point.Name))
+                .OrderByDescending(point => wristMotion[point.Name].RisingFrames)
+                .ThenBy(point => point.Y)
+                .FirstOrDefault() ?? candidates.MinBy(point => point.Y)!
+            : candidates.MinBy(point => point.Y)!;
+        wristIsRising = IsWristRising(wrist.Name);
         if (!attemptInProgress) lockedWristName = wrist.Name;
         return wrist;
+    }
+
+    private bool IsWristRising(string wristName) =>
+        wristMotion.TryGetValue(wristName, out var motion) && motion.RisingFrames >= HalfSnatchRiseFrames;
+
+    private double WristOverheadThreshold => cameraView == "profile" ? 0.32 : 0.28;
+
+    private string FixationMonitoringStatus => monitorElbowFixation ? "enabled" : "disabled";
+
+    private string PoseMeasurements(PoseKeypoint[] points, int height)
+    {
+        var arm = lockedWristName?.StartsWith("left", StringComparison.Ordinal) == true
+            ? "left" : state.DetectedSide ?? side;
+        var landmarks = new[] { "shoulder", "elbow", "wrist" }.Select(joint =>
+        {
+            var point = Find(points, $"{arm}_{joint}");
+            return point is null ? $"{joint}=missing" : FormattableString.Invariant(
+                $"{joint}=({point.X:0},{point.Y:0},score={point.Score:0.00})");
+        });
+        return FormattableString.Invariant($"height={height}; chin-y={chinNormY:0.000}; ") + string.Join("; ", landmarks);
     }
 
     private void UpdateBodyLines(PoseKeypoint[] points, int height)

@@ -3,7 +3,7 @@ namespace KettlebellSkoll.Blazor;
 /// <summary>A named pose landmark expressed in source-frame pixels.</summary>
 public sealed class PoseKeypoint
 {
-    /// <summary>Gets or sets the MediaPipe landmark name.</summary>
+    /// <summary>Gets or sets the pose landmark name.</summary>
     public string Name { get; set; } = "";
 
     /// <summary>Gets or sets the horizontal pixel coordinate.</summary>

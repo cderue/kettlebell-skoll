@@ -17,4 +17,10 @@ public sealed class RepCounterState
 
     /// <summary>Gets or sets the latest elbow angle in degrees.</summary>
     public double? ElbowAngle { get; set; }
+
+    /// <summary>Gets or sets the current half-snatch pose and validation measurements.</summary>
+    public string? PoseDiagnostic { get; set; }
+
+    /// <summary>Gets or sets the last completed half-snatch result and measurements.</summary>
+    public string? LastAttemptDiagnostic { get; set; }
 }
