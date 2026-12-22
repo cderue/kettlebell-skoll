@@ -3,12 +3,14 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "test": "node --test apps/blazor-webassembly/authentication.test.cjs",
-    "build:blazor-css": "tailwindcss -c apps/blazor-webassembly/tailwind.config.js -i apps/blazor-webassembly/tailwind.input.css -o apps/blazor-webassembly/wwwroot/css/daisyui.css --minify"
+    "test": "node scripts/copy-onnxruntime.mjs && node --test apps/blazor-webassembly/authentication.test.cjs apps/blazor-webassembly/pose-detection.test.cjs && npm run test:rep-counter",
+    "test:rep-counter": "dotnet build tests/RepCounterRegression/RepCounterRegression.csproj --configuration Release && dotnet tests/RepCounterRegression/bin/Release/net10.0/RepCounterRegression.dll",
+    "build:blazor-css": "tailwindcss -c apps/blazor-webassembly/tailwind.config.js -i apps/blazor-webassembly/tailwind.input.css -o apps/blazor-webassembly/wwwroot/css/daisyui.css --minify && node scripts/copy-onnxruntime.mjs"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.21",
     "daisyui": "^4.12.24",
+    "onnxruntime-web": "1.31.1",
     "tailwindcss": "^3.4.19"
   }
 }

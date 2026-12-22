@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\apps\blazor-webassembly\PoseKeypoint.cs" Link="PoseKeypoint.cs" />
+    <Compile Include="..\..\apps\blazor-webassembly\RepCounter.cs" Link="RepCounter.cs" />
+    <Compile Include="..\..\apps\blazor-webassembly\RepCounterState.cs" Link="RepCounterState.cs" />
+    <Compile Include="..\..\apps\blazor-webassembly\AppSettings.cs" Link="AppSettings.cs" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,5 @@
 @page "/settings"
+@inherits LocalizedComponentBase
 @inject WorkoutStore Store
 
 <PageTitle>Settings | Kettlebell Skoll</PageTitle>
@@ -12,18 +13,19 @@
             <button type="button" class="btn btn-sm join-item @(settings.CameraView == "front" ? "btn-primary" : "btn-ghost")" aria-pressed="@(settings.CameraView == "front" ? "true" : "false")" @onclick="SelectFrontCameraView">Front</button>
             <button type="button" class="btn btn-sm join-item @(settings.CameraView == "profile" ? "btn-primary" : "btn-ghost")" aria-pressed="@(settings.CameraView == "profile" ? "true" : "false")" @onclick="SelectProfileCameraView">Profile</button>
         </div></div>
-        <label class="field field-card"><span>Elbow fixation (sec)</span><input type="number" min="0" max="5" step="0.1" @bind="settings.ElbowFixationSeconds" /></label>
-        <label class="field field-card"><span>Minimum elbow angle (°)</span><input type="number" min="0" max="180" @bind="settings.ElbowAngleMin" /></label>
-        <label class="field field-card"><span>Maximum elbow angle (°)</span><input type="number" min="0" max="180" @bind="settings.ElbowAngleMax" /></label>
+        <label class="field field-card"><span>@T("Elbow fixation (sec)", "Fixation du coude (s)")</span><input type="number" min="0" max="5" step="0.1" disabled="@(!settings.MonitorElbowFixation)" @bind="settings.ElbowFixationSeconds" /></label>
+        <label class="field field-card"><span>@T("Minimum elbow angle (°)", "Angle minimal du coude (°)")</span><input type="number" min="0" max="180" disabled="@(!settings.MonitorElbowFixation)" @bind="settings.ElbowAngleMin" /></label>
+        <label class="field field-card"><span>@T("Maximum elbow angle (°)", "Angle maximal du coude (°)")</span><input type="number" min="0" max="180" disabled="@(!settings.MonitorElbowFixation)" @bind="settings.ElbowAngleMax" /></label>
         <label class="field field-card"><span>Pose line thickness</span><div class="range-control"><input type="range" min="1" max="8" step="0.5" class="range range-xs range-primary" @bind="settings.PoseLineThickness" @bind:event="oninput" /><div class="range-labels"><span>1 px</span><strong>@settings.PoseLineThickness px</strong><span>8 px</span></div></div></label>
     </div>
     <div class="preference-list">
+        <label class="preference-row"><span><strong>@T("Monitor half-snatch fixation", "Contrôler la fixation du half-snatch")</strong><small>@T("When off, only the elbow angle and hold check is skipped. Overhead and descent are still required; saved values are kept.", "Désactivé, seul le contrôle de l'angle et du maintien est ignoré. L'overhead et la descente restent requis ; les valeurs sont conservées.")</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.MonitorElbowFixation" /></label>
         <label class="preference-row"><span><strong>Require full body visibility</strong><small>Wait for the athlete to be fully in frame before counting.</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.RequireFullBodyVisible" /></label>
         <label class="preference-row"><span><strong>Count failed reps</strong><small>Keep incomplete movement attempts in session totals.</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.CountFailedReps" /></label>
         <label class="preference-row"><span><strong>Enable recordings</strong><small>Allow video capture during workouts.</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.RecordingsEnabled" /></label>
     </div>
-    <button class="button button-primary button-start" @onclick="SaveAsync">Save settings</button>
-    @if (saved) { <p class="save-message" role="status">Settings saved in this browser.</p> }
+    <button class="button button-primary button-start" @onclick="SaveAsync">@T("Save settings", "Enregistrer les réglages")</button>
+    @if (saved) { <p class="save-message" role="status">@T("Settings saved in this browser.", "Réglages enregistrés dans ce navigateur.")</p> }
 </section>
 
 @code {

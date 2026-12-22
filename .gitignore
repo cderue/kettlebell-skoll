@@ -1,4 +1,5 @@
 node_modules/
+apps/blazor-webassembly/wwwroot/vendor/onnxruntime/
 bin/
 obj/
 dist/

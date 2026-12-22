@@ -29,10 +29,45 @@ The PWA includes:
 The app is built with .NET 10, Blazor WebAssembly, Tailwind CSS, and DaisyUI. A web app manifest
 and service worker provide PWA installation and update behavior.
 
-Starting a session shows a 10-second preparation countdown. The workout timer and both
+Session setup provides bounded sliders and step buttons, a live duration/load summary, and
+exclusive device/remote camera choices (the internal camera-off mode is currently hidden). TABATA duration includes every configured work and
+rest interval, matching the timer; FOR TIME shows its time cap, not a predicted finish time.
+The current Blazor session engine supports one movement per session.
+
+Starting a session shows a 10-second preparation countdown centered over the camera area,
+including when the camera is off. The workout timer and both
 manual and automatic repetition counts start only after it ends. You can pause the countdown
-or cancel it without saving an empty session. Camera access requires HTTPS or localhost;
-the container serves MediaPipe `.mjs` modules as JavaScript so automatic counting can load.
+or cancel it without saving an empty session. Camera access requires HTTPS or localhost.
+All supported movements use the YOLO26n-pose ONNX model in the browser. The COCO-17 model
+provides the wrists, elbows, shoulders, nose, hips, and knees required by the existing repetition
+counter rules.
+
+During automatic half-snatch counting, expand **Half-snatch diagnostics** beside the counters
+to see the detected hand, camera view, elbow angle, continuous fixation time, and shoulder/elbow/wrist
+coordinates and confidence scores. The last-attempt snapshot distinguishes `overhead-not-reached`
+from `elbow-fixation-not-met`; `tracking-lost` means the locked wrist is below the confidence threshold
+or absent, so counting waits rather than switching arms. Diagnostics stay in memory and are not uploaded.
+For a counting issue, share the last-attempt text together with the selected hand, camera view,
+fixation setting, and a short description of the movement; no camera recording is required.
+
+**Settings > Monitor half-snatch fixation** is enabled by default, including for previously saved
+settings. Turn it off and save to skip only the elbow-angle and fixation-duration check for
+half-snatch; overhead and descent are still required. Angle/duration inputs are disabled while
+monitoring is off, but their saved values are retained and used again when monitoring is re-enabled.
+Diagnostics explicitly show `fixation-monitoring=disabled`. Other movements are unaffected.
+
+### Pose model and licensing
+
+Pose estimation uses the official Ultralytics `yolo26n-pose.onnx` release asset
+([v8.4.0](https://github.com/ultralytics/assets/releases/tag/v8.4.0), SHA-256
+`93fc5e1d6b7690f33b4e1d60d6e9aec1cea14bdbc361bfae11778969be662078`). It is a COCO-17 pose
+model with a `[1, 3, 640, 640]` input and `[1, 300, 57]` output. The browser runs it with
+ONNX Runtime Web 1.31.1 (MIT) using WebAssembly; the ONNX model and this project are licensed
+under AGPL-3.0. See the [Ultralytics license terms](https://www.ultralytics.com/license).
+
+The ONNX model is stored in `apps/blazor-webassembly/wwwroot/models`. The pinned runtime package
+is copied into the app's static assets by `npm run build:blazor-css`; Docker builds perform that
+step before publishing. The published service worker caches `.onnx`, `.mjs`, and `.wasm` assets for offline sessions.
 
 ## Screenshots
 
@@ -115,10 +150,12 @@ registered client explicitly if you change its redirect URI.
 
 ## Tests
 
-The repository includes a Node-based authentication test:
+The repository includes Node-based authentication and pose-inference tests, plus a focused
+.NET regression harness for repetition counting:
 
 ```powershell
 npm test
+npm run test:rep-counter
 ```
 
 Build both .NET projects before deployment:

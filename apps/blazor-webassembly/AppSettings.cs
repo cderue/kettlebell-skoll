@@ -3,6 +3,9 @@ namespace KettlebellSkoll.Blazor;
 /// <summary>Camera and movement-detection preferences stored in the browser.</summary>
 public sealed class AppSettings
 {
+    /// <summary>Gets or sets whether half-snatch elbow fixation is required.</summary>
+    public bool MonitorElbowFixation { get; set; } = true;
+
     /// <summary>Gets or sets the overhead elbow fixation duration in seconds.</summary>
     public double ElbowFixationSeconds { get; set; } = 1;
 
