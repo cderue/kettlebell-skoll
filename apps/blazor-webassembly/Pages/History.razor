@@ -1,34 +1,35 @@
-@page "/history"
+﻿@page "/history"
+@inherits LocalizedComponentBase
 @inject WorkoutStore Store
 @inject IJSRuntime JS
 
-<PageTitle>History | Kettlebell Skoll</PageTitle>
+<PageTitle>@T("History", "Historique") | Kettlebell Skoll</PageTitle>
 
 <section class="page-heading">
-    <div><span class="eyebrow">TRAINING / ARCHIVE</span><h1>Session history</h1><p>Local workout records and performance totals.</p></div>
-    <div class="history-actions"><a class="button button-secondary" href="/session">New session</a><button class="button button-quiet" @onclick="ExportAsync" disabled="@(records.Count == 0)">Export CSV</button></div>
+    <div><span class="eyebrow">@T("TRAINING / ARCHIVE", "ENTRAÎNEMENT / ARCHIVE")</span><h1>@T("Session history", "Historique des séances")</h1><p>@T("Local workout records and performance totals.", "Séances enregistrées localement et totaux de performance.")</p></div>
+    <div class="history-actions"><a class="button button-secondary" href="/session">@T("New session", "Nouvelle séance")</a><button class="button button-quiet" @onclick="ExportAsync" disabled="@(records.Count == 0)">@T("Export CSV", "Exporter en CSV")</button></div>
 </section>
 
 <section class="history-summary">
-    <div><span>SESSIONS</span><strong>@records.Count</strong></div>
-    <div><span>TOTAL REPS</span><strong>@records.Sum(item => item.Reps)</strong></div>
-    <div><span>TOTAL TIME</span><strong>@TimeLabel(records.Sum(item => item.DurationSeconds))</strong></div>
-    <div><span>AVG RATE</span><strong>@AverageRate.ToString("0.0")<small> reps/min</small></strong></div>
+    <div><span>@T("SESSIONS", "SÉANCES")</span><strong>@records.Count</strong></div>
+    <div><span>@T("TOTAL REPS", "RÉPÉTITIONS")</span><strong>@records.Sum(item => item.Reps)</strong></div>
+    <div><span>@T("TOTAL TIME", "TEMPS TOTAL")</span><strong>@TimeLabel(records.Sum(item => item.DurationSeconds))</strong></div>
+    <div><span>@T("AVG RATE", "CADENCE MOY.")</span><strong>@AverageRate.ToString("0.0")<small> @T("reps/min", "rép./min")</small></strong></div>
 </section>
 
 <section class="data-panel">
-    <div class="data-panel-heading"><h2>Recent sessions</h2><button class="text-action" @onclick="ClearAsync" disabled="@(records.Count == 0)">Clear history</button></div>
+    <div class="data-panel-heading"><h2>@T("Recent sessions", "Séances récentes")</h2><button class="text-action" @onclick="ClearAsync" disabled="@(records.Count == 0)">@T("Clear history", "Effacer l’historique")</button></div>
     @if (records.Count == 0)
     {
-        <div class="empty-state"><strong>No sessions yet</strong><p>Finish a workout and it will appear here.</p><a class="button button-primary" href="/session">Start a session</a></div>
+        <div class="empty-state"><strong>@T("No sessions yet", "Aucune séance pour le moment")</strong><p>@T("Finish a workout and it will appear here.", "Terminez une séance et elle apparaîtra ici.")</p><a class="button button-primary" href="/session">@T("Start a session", "Démarrer une séance")</a></div>
     }
     else
     {
-        <div class="table-scroll"><table class="data-table"><thead><tr><th>Date</th><th>Exercise</th><th>Hand</th><th>Reps</th><th>Failed</th><th>Duration</th><th>Rate</th><th>RPM min / avg / max</th><th></th></tr></thead>
+        <div class="table-scroll"><table class="data-table"><thead><tr><th>Date</th><th>@T("Exercise", "Exercice")</th><th>@T("Hand", "Main")</th><th>@T("Reps", "Rép.")</th><th>@T("Failed", "Ratées")</th><th>@T("Duration", "Durée")</th><th>@T("Rate", "Cadence")</th><th>@T("RPM min / avg / max", "RPM min / moy. / max")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var item in records.OrderByDescending(item => item.Date))
                 {
-                    <tr><td>@item.Date.ToLocalTime().ToString("MMM d, yyyy · HH:mm")</td><td>@item.Exercise</td><td>@item.Side.ToUpperInvariant()</td><td class="number-cell">@item.Reps</td><td class="number-cell">@item.FailedReps</td><td class="number-cell">@TimeLabel(item.DurationSeconds)</td><td class="number-cell">@Rate(item).ToString("0.0")</td><td class="number-cell">@(item.MeanRpm is null ? "—" : $"{item.MinRpm} / {item.MeanRpm} / {item.MaxRpm}")</td><td><button class="icon-action" title="Delete session" @onclick="() => DeleteAsync(item.Id)">×</button></td></tr>
+                    <tr><td>@D(item.Date)</td><td>@item.Exercise</td><td>@SideLabel(item.Side)</td><td class="number-cell">@item.Reps</td><td class="number-cell">@item.FailedReps</td><td class="number-cell">@TimeLabel(item.DurationSeconds)</td><td class="number-cell">@Rate(item).ToString("0.0")</td><td class="number-cell">@(item.MeanRpm is null ? "—" : $"{item.MinRpm} / {item.MeanRpm} / {item.MaxRpm}")</td><td><button class="icon-action" title="@T("Delete session", "Supprimer la séance")" aria-label="@T("Delete session", "Supprimer la séance")" @onclick="() => DeleteAsync(item.Id)">×</button></td></tr>
                 }
             </tbody>
         </table></div>
@@ -60,6 +61,7 @@
         await JS.InvokeVoidAsync("skollDownloads.text", "kettlebell-sessions.csv", string.Join('\n', rows), "text/csv;charset=utf-8");
     }
 
+    private string SideLabel(string side) => side.ToLowerInvariant() switch { "left" => T("LEFT", "GAUCHE"), "right" => T("RIGHT", "DROITE"), _ => "AUTO" };
     private static double Rate(SessionRecord item) => item.DurationSeconds <= 0 ? 0 : item.Reps * 60d / item.DurationSeconds;
     private static string TimeLabel(int seconds) => $"{seconds / 3600:00}:{seconds % 3600 / 60:00}:{seconds % 60:00}";
     private static string Csv(string value) => $"\"{value.Replace("\"", "\"\"")}\"";

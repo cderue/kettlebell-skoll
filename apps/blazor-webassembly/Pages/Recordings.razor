@@ -1,36 +1,37 @@
-@page "/recordings"
+﻿@page "/recordings"
+@inherits LocalizedComponentBase
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
-<PageTitle>Recordings | Kettlebell Skoll</PageTitle>
-<section class="page-heading"><div><span class="eyebrow">TOOLS / VIDEO</span><h1>Recordings</h1><p>Workout clips are stored in this browser using IndexedDB.</p></div></section>
+<PageTitle>@T("Recordings", "Enregistrements") | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">@T("TOOLS / VIDEO", "OUTILS / VIDÉO")</span><h1>@T("Recordings", "Enregistrements")</h1><p>@T("Workout clips are stored in this browser using IndexedDB.", "Les clips de séance sont stockés dans ce navigateur via IndexedDB.")</p></div></section>
 
 <section class="recording-layout">
     <div class="camera-stage recording-preview">
         <video id="recording-camera" class="camera-preview" autoplay playsinline muted></video>
-        @if (recording) { <div class="camera-overlay"><span class="live-dot"></span> RECORDING</div> }
-        @if (!cameraReady) { <div class="camera-empty"><div class="camera-glyph">REC</div><p>Camera preview is off</p><button class="button button-secondary" @onclick="StartPreviewAsync">Enable camera</button></div> }
+        @if (recording) { <div class="camera-overlay"><span class="live-dot"></span> @T("RECORDING", "ENREGISTREMENT")</div> }
+        @if (!cameraReady) { <div class="camera-empty"><div class="camera-glyph">REC</div><p>@T("Camera preview is off", "Aperçu caméra désactivé")</p><button class="button button-secondary" @onclick="StartPreviewAsync">@T("Enable camera", "Activer la caméra")</button></div> }
     </div>
     <aside class="session-summary">
         <span class="eyebrow">CAPTURE</span>
-        <h2>@(recording ? "Recording a clip" : "Ready to record")</h2>
-        <p>Each clip stops at three minutes. The latest 20 recordings are kept locally.</p>
-        <button class="button @(recording ? "button-danger" : "button-primary") button-start" @onclick="ToggleRecordingAsync">@(recording ? "Stop recording" : "Start recording")</button>
+        <h2>@(recording ? T("Recording a clip", "Enregistrement en cours") : T("Ready to record", "Prêt à enregistrer"))</h2>
+        <p>@T("Each clip stops at three minutes. The latest 20 recordings are kept locally.", "Chaque clip s’arrête à trois minutes. Les 20 derniers enregistrements sont conservés localement.")</p>
+        <button class="button @(recording ? "button-danger" : "button-primary") button-start" @onclick="ToggleRecordingAsync">@(recording ? T("Stop recording", "Arrêter l’enregistrement") : T("Start recording", "Démarrer l’enregistrement"))</button>
         @if (!string.IsNullOrWhiteSpace(error)) { <p class="sync-message is-error">@error</p> }
     </aside>
 </section>
 
 <section class="data-panel recordings-list">
-    <div class="data-panel-heading"><h2>Saved videos</h2><button class="text-action" @onclick="LoadRecordingsAsync">Refresh</button></div>
+    <div class="data-panel-heading"><h2>@T("Saved videos", "Vidéos enregistrées")</h2><button class="text-action" @onclick="LoadRecordingsAsync">@T("Refresh", "Actualiser")</button></div>
     @if (items.Count == 0)
     {
-        <div class="empty-state"><strong>No recordings yet</strong><p>Record a clip to see it here.</p></div>
+        <div class="empty-state"><strong>@T("No recordings yet", "Aucun enregistrement pour le moment")</strong><p>@T("Record a clip to see it here.", "Enregistrez un clip pour le voir ici.")</p></div>
     }
     else
     {
         @foreach (var item in items)
         {
-            <div class="recording-row"><div><strong>@DateTimeOffset.FromUnixTimeMilliseconds(item.StartedAt).ToLocalTime().ToString("MMM d, yyyy · HH:mm")</strong><small>@Duration(item.DurationMs) · @Size(item.SizeBytes) · @item.MimeType</small></div><div class="recording-actions"><button class="button button-secondary" @onclick="() => DownloadAsync(item.Id)">Download</button><button class="icon-action" title="Delete recording" @onclick="() => DeleteAsync(item.Id)">×</button></div></div>
+            <div class="recording-row"><div><strong>@D(DateTimeOffset.FromUnixTimeMilliseconds(item.StartedAt))</strong><small>@Duration(item.DurationMs) · @Size(item.SizeBytes) · @item.MimeType</small></div><div class="recording-actions"><button class="button button-secondary" @onclick="() => DownloadAsync(item.Id)">@T("Download", "Télécharger")</button><button class="icon-action" title="@T("Delete recording", "Supprimer l’enregistrement")" aria-label="@T("Delete recording", "Supprimer l’enregistrement")" @onclick="() => DeleteAsync(item.Id)">×</button></div></div>
         }
     }
 </section>
@@ -46,13 +47,13 @@
     private async Task LoadRecordingsAsync()
     {
         try { items = (await JS.InvokeAsync<RecordingMetadata[]>("skollRecordings.list")).ToList(); error = ""; }
-        catch (JSException ex) { error = ex.Message; }
+        catch (JSException ex) { error = ex.UserMessage(); }
     }
 
     private async Task StartPreviewAsync()
     {
         try { await JS.InvokeAsync<string>("skollCamera.start", "recording-camera"); cameraReady = true; error = ""; }
-        catch (JSException ex) { error = ex.Message; }
+        catch (JSException ex) { error = ex.UserMessage(); }
     }
 
     private async Task ToggleRecordingAsync()
@@ -73,7 +74,7 @@
                 await LoadRecordingsAsync();
             }
         }
-        catch (JSException ex) { error = ex.Message; recording = false; }
+        catch (JSException ex) { error = ex.UserMessage(); recording = false; }
     }
 
     private async Task DownloadAsync(string id) => await JS.InvokeVoidAsync("skollRecordings.download", id);
@@ -92,7 +93,7 @@
     }
 
     private static string Duration(long durationMs) => TimeSpan.FromMilliseconds(durationMs).ToString(@"mm\:ss");
-    private static string Size(long bytes) => bytes < 1024 * 1024 ? $"{bytes / 1024d:0} KB" : $"{bytes / 1024d / 1024d:0.0} MB";
+    private string Size(long bytes) => bytes < 1024 * 1024 ? T($"{bytes / 1024d:0} KB", $"{bytes / 1024d:0} Ko") : T($"{bytes / 1024d / 1024d:0.0} MB", $"{bytes / 1024d / 1024d:0.0} Mo");
 
     public async ValueTask DisposeAsync() => await StopAsync();
 }

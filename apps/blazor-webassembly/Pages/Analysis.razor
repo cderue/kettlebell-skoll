@@ -1,34 +1,35 @@
-@page "/analysis"
+﻿@page "/analysis"
+@inherits LocalizedComponentBase
 @inject WorkoutStore Store
 
-<PageTitle>Analysis | Kettlebell Skoll</PageTitle>
-<section class="page-heading"><div><span class="eyebrow">TRAINING / PERFORMANCE</span><h1>Advanced analysis</h1><p>Progress is calculated from locally saved sessions.</p></div></section>
+<PageTitle>@T("Analysis", "Analyses") | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">@T("TRAINING / PERFORMANCE", "ENTRAÎNEMENT / PERFORMANCE")</span><h1>@T("Advanced analysis", "Analyse avancée")</h1><p>@T("Progress is calculated from locally saved sessions.", "La progression est calculée à partir des séances enregistrées localement.")</p></div></section>
 
 <section class="history-summary">
-    <div><span>SESSIONS</span><strong>@records.Count</strong></div>
-    <div><span>TOTAL REPS</span><strong>@records.Sum(item => item.Reps)</strong></div>
-    <div><span>ACTIVE TIME</span><strong>@TimeLabel(records.Sum(item => item.DurationSeconds))</strong></div>
-    <div><span>AVG PACE</span><strong>@AverageRate.ToString("0.0")<small> reps/min</small></strong></div>
+    <div><span>@T("SESSIONS", "SÉANCES")</span><strong>@records.Count</strong></div>
+    <div><span>@T("TOTAL REPS", "RÉPÉTITIONS")</span><strong>@records.Sum(item => item.Reps)</strong></div>
+    <div><span>@T("ACTIVE TIME", "TEMPS ACTIF")</span><strong>@TimeLabel(records.Sum(item => item.DurationSeconds))</strong></div>
+    <div><span>@T("AVG PACE", "CADENCE MOY.")</span><strong>@AverageRate.ToString("0.0")<small> @T("reps/min", "rép./min")</small></strong></div>
 </section>
 
 <section class="data-panel analysis-panel">
-    <div class="data-panel-heading"><h2>Last seven days</h2><span class="eyebrow">REPETITIONS / DAY</span></div>
+    <div class="data-panel-heading"><h2>@T("Last seven days", "Sept derniers jours")</h2><span class="eyebrow">@T("REPETITIONS / DAY", "RÉPÉTITIONS / JOUR")</span></div>
     <div class="week-chart">
         @for (var offset = 6; offset >= 0; offset--)
         {
             var day = DateTime.Today.AddDays(-offset);
             var count = records.Where(item => item.Date.LocalDateTime.Date == day).Sum(item => item.Reps);
             var height = maximumReps == 0 ? 3 : Math.Max(5, (int)Math.Round(count * 100d / maximumReps));
-            <div class="chart-column"><strong>@count</strong><div class="chart-track"><div class="chart-bar" style="height:@height%"></div></div><span>@day.ToString("ddd")</span></div>
+            <div class="chart-column"><strong>@count</strong><div class="chart-track"><div class="chart-bar" style="height:@height%"></div></div><span>@Localization.ShortDayName(day, Language?.Code)</span></div>
         }
     </div>
 </section>
 
 <section class="data-panel">
-    <div class="data-panel-heading"><h2>Movement mix</h2><span class="eyebrow">ALL TIME</span></div>
+    <div class="data-panel-heading"><h2>@T("Movement mix", "Répartition des mouvements")</h2><span class="eyebrow">@T("ALL TIME", "DEPUIS LE DÉBUT")</span></div>
     @if (records.Count == 0)
     {
-        <div class="empty-state"><strong>No analysis available</strong><p>Complete a session to build your training profile.</p></div>
+        <div class="empty-state"><strong>@T("No analysis available", "Aucune analyse disponible")</strong><p>@T("Complete a session to build your training profile.", "Terminez une séance pour construire votre profil d’entraînement.")</p></div>
     }
     else
     {

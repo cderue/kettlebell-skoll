@@ -1,15 +1,16 @@
-@page "/plan"
+﻿@page "/plan"
+@inherits LocalizedComponentBase
 @inject WorkoutStore Store
 
-<PageTitle>Training Plan | Kettlebell Skoll</PageTitle>
-<section class="page-heading"><div><span class="eyebrow">TRAINING / WEEKLY SCHEDULE</span><h1>Training plan</h1><p>Plan one workout for each training day. Your schedule is saved in this browser.</p></div></section>
+<PageTitle>@T("Training Plan", "Plan d’entraînement") | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">@T("TRAINING / WEEKLY SCHEDULE", "ENTRAÎNEMENT / PLANNING HEBDO")</span><h1>@T("Training plan", "Plan d’entraînement")</h1><p>@T("Plan one workout for each training day. Your schedule is saved in this browser.", "Planifiez une séance pour chaque jour d’entraînement. Votre planning est enregistré dans ce navigateur.")</p></div></section>
 
 <div class="plan-layout">
     <section class="setup-panel">
-        <div class="section-heading"><span>01</span><h2>Add a planned session</h2></div>
+        <div class="section-heading"><span>01</span><h2>@T("Add a planned session", "Ajouter une séance planifiée")</h2></div>
         <div class="field-grid">
-            <label class="field field-card"><span>Day</span><select class="select select-bordered w-full" @bind="selectedDay">@for (var index = 0; index < Days.Length; index++) { <option value="@index">@Days[index]</option> }</select></label>
-            <div class="field field-card"><span>Format</span><div class="format-selector" role="group" aria-label="Planned workout format">
+            <label class="field field-card"><span>@T("Day", "Jour")</span><select class="select select-bordered w-full" @bind="selectedDay">@for (var index = 0; index < Days.Length; index++) { <option value="@index">@DayName(index)</option> }</select></label>
+            <div class="field field-card"><span>Format</span><div class="format-selector" role="group" aria-label="@T("Planned workout format", "Format de la séance planifiée")">
                 <button type="button" class="btn btn-sm @(selectedFormat == "amrap" ? "btn-primary" : "btn-ghost")" aria-pressed="@(selectedFormat == "amrap" ? "true" : "false")" @onclick="SelectAmrap">AMRAP</button>
                 <button type="button" class="btn btn-sm @(selectedFormat == "emom" ? "btn-primary" : "btn-ghost")" aria-pressed="@(selectedFormat == "emom" ? "true" : "false")" @onclick="SelectEmom">EMOM</button>
                 <button type="button" class="btn btn-sm @(selectedFormat == "for-time" ? "btn-primary" : "btn-ghost")" aria-pressed="@(selectedFormat == "for-time" ? "true" : "false")" @onclick="SelectForTime">FOR TIME</button>
@@ -17,39 +18,39 @@
             </div></div>
             @if (selectedFormat == "amrap")
             {
-                <label class="field field-card"><span>Duration (minutes)</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="AMRAP duration in minutes" @bind="amrapMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@amrapMinutes min</strong><span>180 min</span></div></div></label>
+                <label class="field field-card"><span>@T("Duration (minutes)", "Durée (minutes)")</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="@T("AMRAP duration in minutes", "Durée AMRAP en minutes")" @bind="amrapMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@amrapMinutes min</strong><span>180 min</span></div></div></label>
             }
             else if (selectedFormat == "emom")
             {
-                <label class="field field-card"><span>Duration (minutes)</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="EMOM duration in minutes" @bind="emomMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@emomMinutes min</strong><span>180 min</span></div></div></label>
-                <label class="field field-card"><span>Work each minute (seconds)</span><div class="range-control"><input type="range" min="1" max="59" step="1" class="range range-xs range-primary" aria-label="EMOM work interval in seconds" @bind="emomWorkSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 sec</span><strong>@emomWorkSeconds sec</strong><span>59 sec</span></div></div></label>
+                <label class="field field-card"><span>@T("Duration (minutes)", "Durée (minutes)")</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="@T("EMOM duration in minutes", "Durée EMOM en minutes")" @bind="emomMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@emomMinutes min</strong><span>180 min</span></div></div></label>
+                <label class="field field-card"><span>@T("Work each minute (seconds)", "Travail par minute (secondes)")</span><div class="range-control"><input type="range" min="1" max="59" step="1" class="range range-xs range-primary" aria-label="@T("EMOM work interval in seconds", "Intervalle de travail EMOM en secondes")" @bind="emomWorkSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 s</span><strong>@emomWorkSeconds s</strong><span>59 s</span></div></div></label>
             }
             else if (selectedFormat == "for-time")
             {
-                <label class="field field-card"><span>Target reps</span><div class="range-control"><input type="range" min="1" max="1000" step="1" class="range range-xs range-primary" aria-label="Target repetitions" @bind="forTimeTargetReps" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@forTimeTargetReps reps</strong><span>1000</span></div></div></label>
-                <label class="field field-card"><span>Time cap (minutes)</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="FOR TIME time cap in minutes" @bind="forTimeTimeCapMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@forTimeTimeCapMinutes min</strong><span>180 min</span></div></div></label>
+                <label class="field field-card"><span>@T("Target reps", "Répétitions cibles")</span><div class="range-control"><input type="range" min="1" max="1000" step="1" class="range range-xs range-primary" aria-label="@T("Target repetitions", "Répétitions cibles")" @bind="forTimeTargetReps" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@forTimeTargetReps @T("reps", "rép.")</strong><span>1000</span></div></div></label>
+                <label class="field field-card"><span>@T("Time cap (minutes)", "Temps limite (minutes)")</span><div class="range-control"><input type="range" min="1" max="180" step="1" class="range range-xs range-primary" aria-label="@T("FOR TIME time cap in minutes", "Temps limite FOR TIME en minutes")" @bind="forTimeTimeCapMinutes" @bind:event="oninput" /><div class="range-labels"><span>1 min</span><strong>@forTimeTimeCapMinutes min</strong><span>180 min</span></div></div></label>
             }
             else
             {
-                <label class="field field-card"><span>Rounds</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata rounds" @bind="tabataRounds" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@tabataRounds rounds</strong><span>60</span></div></div></label>
-                <label class="field field-card"><span>Work (seconds)</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata work interval in seconds" @bind="tabataWorkSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 sec</span><strong>@tabataWorkSeconds sec</strong><span>60 sec</span></div></div></label>
-                <label class="field field-card field-wide"><span>Rest (seconds)</span><div class="range-control"><input type="range" min="0" max="60" step="1" class="range range-xs range-primary" aria-label="Tabata rest interval in seconds" @bind="tabataRestSeconds" @bind:event="oninput" /><div class="range-labels"><span>0 sec</span><strong>@tabataRestSeconds sec</strong><span>60 sec</span></div></div></label>
+                <label class="field field-card"><span>@T("Rounds", "Tours")</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="@T("Tabata rounds", "Tours Tabata")" @bind="tabataRounds" @bind:event="oninput" /><div class="range-labels"><span>1</span><strong>@tabataRounds @T("rounds", "tours")</strong><span>60</span></div></div></label>
+                <label class="field field-card"><span>@T("Work (seconds)", "Travail (secondes)")</span><div class="range-control"><input type="range" min="1" max="60" step="1" class="range range-xs range-primary" aria-label="@T("Tabata work interval in seconds", "Intervalle de travail Tabata en secondes")" @bind="tabataWorkSeconds" @bind:event="oninput" /><div class="range-labels"><span>1 s</span><strong>@tabataWorkSeconds s</strong><span>60 s</span></div></div></label>
+                <label class="field field-card field-wide"><span>@T("Rest (seconds)", "Repos (secondes)")</span><div class="range-control"><input type="range" min="0" max="60" step="1" class="range range-xs range-primary" aria-label="@T("Tabata rest interval in seconds", "Intervalle de repos Tabata en secondes")" @bind="tabataRestSeconds" @bind:event="oninput" /><div class="range-labels"><span>0 s</span><strong>@tabataRestSeconds s</strong><span>60 s</span></div></div></label>
             }
-            <label class="field field-wide field-card"><span>Note</span><input @bind="note" maxlength="120" placeholder="Movement focus, target, or reminder" /></label>
+            <label class="field field-wide field-card"><span>Note</span><input @bind="note" maxlength="120" placeholder="@T("Movement focus, target, or reminder", "Mouvement, objectif ou rappel")" /></label>
         </div>
-        <button class="btn btn-primary button-start" @onclick="AddAsync">Add to plan <span aria-hidden="true">→</span></button>
+        <button class="btn btn-primary button-start" @onclick="AddAsync">@T("Add to plan", "Ajouter au plan") <span aria-hidden="true">→</span></button>
     </section>
 
     <section class="data-panel">
-        <div class="data-panel-heading"><h2>This week</h2><span class="eyebrow">MONDAY FIRST</span></div>
+        <div class="data-panel-heading"><h2>@T("This week", "Cette semaine")</h2><span class="eyebrow">@T("MONDAY FIRST", "LUNDI EN PREMIER")</span></div>
         @foreach (var day in Enumerable.Range(0, 7))
         {
             var entries = sessions.Where(item => item.DayOfWeek == day).ToList();
-            <div class="plan-day"><div class="plan-day-name">@Days[day]</div><div class="plan-day-content">
-                @if (entries.Count == 0) { <span class="muted-copy">Rest day</span> }
+            <div class="plan-day"><div class="plan-day-name">@DayName(day)</div><div class="plan-day-content">
+                @if (entries.Count == 0) { <span class="muted-copy">@T("Rest day", "Jour de repos")</span> }
                 @foreach (var item in entries)
                 {
-                    <div class="plan-entry"><div><strong>@item.Format.ToUpperInvariant()</strong><span>@PlanSummary(item)</span>@if (!string.IsNullOrWhiteSpace(item.Note)) { <small>@item.Note</small> }</div><button class="icon-action" title="Remove planned session" @onclick="() => RemoveAsync(item.Id)">×</button></div>
+                    <div class="plan-entry"><div><strong>@item.Format.ToUpperInvariant()</strong><span>@PlanSummary(item)</span>@if (!string.IsNullOrWhiteSpace(item.Note)) { <small>@item.Note</small> }</div><button class="icon-action" title="@T("Remove planned session", "Retirer la séance planifiée")" aria-label="@T("Remove planned session", "Retirer la séance planifiée")" @onclick="() => RemoveAsync(item.Id)">×</button></div>
                 }
             </div></div>
         }
@@ -58,6 +59,7 @@
 
 @code {
     private static readonly string[] Days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    private static readonly string[] FrenchDays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
     private const string StorageKey = "half-snatch-plan";
     private List<PlannedSession> sessions = [];
     private int selectedDay;
@@ -112,11 +114,13 @@
 
     private Task SaveAsync() => Store.SaveStateAsync(StorageKey, sessions);
 
-    private static string PlanSummary(PlannedSession item) => item.Format switch
+    private string DayName(int index) => T(Days[index], FrenchDays[index]);
+
+    private string PlanSummary(PlannedSession item) => item.Format switch
     {
-        "emom" => $"{item.EmomMinutes} min · {item.EmomWorkSeconds}s work/min",
-        "for-time" => $"{item.ForTimeTargetReps} reps · {item.ForTimeTimeCapMinutes} min cap",
-        "tabata" => $"{item.TabataRounds} rounds · {item.TabataWorkSeconds}/{item.TabataRestSeconds}s",
+        "emom" => T($"{item.EmomMinutes} min · {item.EmomWorkSeconds}s work/min", $"{item.EmomMinutes} min · {item.EmomWorkSeconds} s de travail/min"),
+        "for-time" => T($"{item.ForTimeTargetReps} reps · {item.ForTimeTimeCapMinutes} min cap", $"{item.ForTimeTargetReps} rép. · limite {item.ForTimeTimeCapMinutes} min"),
+        "tabata" => T($"{item.TabataRounds} rounds · {item.TabataWorkSeconds}/{item.TabataRestSeconds}s", $"{item.TabataRounds} tours · {item.TabataWorkSeconds}/{item.TabataRestSeconds} s"),
         _ => $"{item.AmrapMinutes} min AMRAP"
     };
 }

@@ -1,28 +1,28 @@
-@page "/settings"
+﻿@page "/settings"
 @inherits LocalizedComponentBase
 @inject WorkoutStore Store
 
-<PageTitle>Settings | Kettlebell Skoll</PageTitle>
-<section class="page-heading"><div><span class="eyebrow">APP / PREFERENCES</span><h1>Settings</h1><p>Configure movement detection and camera defaults.</p></div></section>
+<PageTitle>@T("Settings", "Réglages") | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">@T("APP / PREFERENCES", "APPLICATION / PRÉFÉRENCES")</span><h1>@T("Settings", "Réglages")</h1><p>@T("Configure movement detection and camera defaults.", "Configurez la détection du mouvement et les réglages caméra par défaut.")</p></div></section>
 
 <section class="setup-panel settings-panel">
-    <div class="section-heading"><span>01</span><h2>Movement detection</h2></div>
+    <div class="section-heading"><span>01</span><h2>@T("Movement detection", "Détection du mouvement")</h2></div>
     <div class="field-grid">
-        <label class="field field-card"><span>Default exercise</span><select @bind="settings.ExerciseType">@foreach (var option in exercises) { <option value="@option.Value">@option.Label</option> }</select></label>
-        <div class="field field-card"><span>Camera view</span><div class="join segmented-control" role="group" aria-label="Camera view">
-            <button type="button" class="btn btn-sm join-item @(settings.CameraView == "front" ? "btn-primary" : "btn-ghost")" aria-pressed="@(settings.CameraView == "front" ? "true" : "false")" @onclick="SelectFrontCameraView">Front</button>
-            <button type="button" class="btn btn-sm join-item @(settings.CameraView == "profile" ? "btn-primary" : "btn-ghost")" aria-pressed="@(settings.CameraView == "profile" ? "true" : "false")" @onclick="SelectProfileCameraView">Profile</button>
+        <label class="field field-card"><span>@T("Default exercise", "Exercice par défaut")</span><select @bind="settings.ExerciseType">@foreach (var option in exercises) { <option value="@option.Value">@option.Label</option> }</select></label>
+        <div class="field field-card"><span>@T("Camera view", "Vue caméra")</span><div class="join segmented-control" role="group" aria-label="@T("Camera view", "Vue caméra")">
+            <button type="button" class="btn btn-sm join-item @(settings.CameraView == "front" ? "btn-primary" : "btn-ghost")" aria-pressed="@(settings.CameraView == "front" ? "true" : "false")" @onclick="SelectFrontCameraView">@T("Front", "Face")</button>
+            <button type="button" class="btn btn-sm join-item @(settings.CameraView == "profile" ? "btn-primary" : "btn-ghost")" aria-pressed="@(settings.CameraView == "profile" ? "true" : "false")" @onclick="SelectProfileCameraView">@T("Profile", "Profil")</button>
         </div></div>
         <label class="field field-card"><span>@T("Elbow fixation (sec)", "Fixation du coude (s)")</span><input type="number" min="0" max="5" step="0.1" disabled="@(!settings.MonitorElbowFixation)" @bind="settings.ElbowFixationSeconds" /></label>
         <label class="field field-card"><span>@T("Minimum elbow angle (°)", "Angle minimal du coude (°)")</span><input type="number" min="0" max="180" disabled="@(!settings.MonitorElbowFixation)" @bind="settings.ElbowAngleMin" /></label>
         <label class="field field-card"><span>@T("Maximum elbow angle (°)", "Angle maximal du coude (°)")</span><input type="number" min="0" max="180" disabled="@(!settings.MonitorElbowFixation)" @bind="settings.ElbowAngleMax" /></label>
-        <label class="field field-card"><span>Pose line thickness</span><div class="range-control"><input type="range" min="1" max="8" step="0.5" class="range range-xs range-primary" @bind="settings.PoseLineThickness" @bind:event="oninput" /><div class="range-labels"><span>1 px</span><strong>@settings.PoseLineThickness px</strong><span>8 px</span></div></div></label>
+        <label class="field field-card"><span>@T("Pose line thickness", "Épaisseur des lignes de pose")</span><div class="range-control"><input type="range" min="1" max="8" step="0.5" class="range range-xs range-primary" @bind="settings.PoseLineThickness" @bind:event="oninput" /><div class="range-labels"><span>1 px</span><strong>@settings.PoseLineThickness px</strong><span>8 px</span></div></div></label>
     </div>
     <div class="preference-list">
         <label class="preference-row"><span><strong>@T("Monitor half-snatch fixation", "Contrôler la fixation du half-snatch")</strong><small>@T("When off, only the elbow angle and hold check is skipped. Overhead and descent are still required; saved values are kept.", "Désactivé, seul le contrôle de l'angle et du maintien est ignoré. L'overhead et la descente restent requis ; les valeurs sont conservées.")</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.MonitorElbowFixation" /></label>
-        <label class="preference-row"><span><strong>Require full body visibility</strong><small>Wait for the athlete to be fully in frame before counting.</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.RequireFullBodyVisible" /></label>
-        <label class="preference-row"><span><strong>Count failed reps</strong><small>Keep incomplete movement attempts in session totals.</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.CountFailedReps" /></label>
-        <label class="preference-row"><span><strong>Enable recordings</strong><small>Allow video capture during workouts.</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.RecordingsEnabled" /></label>
+        <label class="preference-row"><span><strong>@T("Require full body visibility", "Exiger le corps entier visible")</strong><small>@T("Wait for the athlete to be fully in frame before counting.", "Attendre que l’athlète soit entièrement dans le cadre avant de compter.")</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.RequireFullBodyVisible" /></label>
+        <label class="preference-row"><span><strong>@T("Count failed reps", "Compter les répétitions ratées")</strong><small>@T("Keep incomplete movement attempts in session totals.", "Conserver les tentatives incomplètes dans les totaux de séance.")</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.CountFailedReps" /></label>
+        <label class="preference-row"><span><strong>@T("Enable recordings", "Activer les enregistrements")</strong><small>@T("Allow video capture during workouts.", "Autoriser la capture vidéo pendant les séances.")</small></span><input class="toggle toggle-xs toggle-primary" type="checkbox" @bind="settings.RecordingsEnabled" /></label>
     </div>
     <button class="button button-primary button-start" @onclick="SaveAsync">@T("Save settings", "Enregistrer les réglages")</button>
     @if (saved) { <p class="save-message" role="status">@T("Settings saved in this browser.", "Réglages enregistrés dans ce navigateur.")</p> }
@@ -31,15 +31,19 @@
 @code {
     private const string StorageKey = "half-snatch-settings";
     private static readonly (string Value, string Label)[] exercises = [
-        ("half-snatch", "Half Snatch"), ("swing", "Swing"), ("kb-clean", "KB Clean"), ("kb-press", "KB Press"),
-        ("pull-up", "Pull-up"), ("chin-up", "Chin-up"), ("back-squat", "Back Squat"), ("front-squat", "Front Squat"),
-        ("deadlift", "Deadlift"), ("rdl", "RDL"), ("pushup", "Push-up"), ("lunges", "Lunges")
+        ("half-snatch", "Half Snatch"), ("swing", "Swing"), ("kb-clean", "KB Clean"), ("kb-press", "KB Press")
     ];
     private AppSettings settings = new();
     private bool saved;
 
 
-    protected override async Task OnInitializedAsync() => settings = await Store.LoadStateAsync(StorageKey, new AppSettings());
+    protected override async Task OnInitializedAsync()
+    {
+        settings = await Store.LoadStateAsync(StorageKey, new AppSettings());
+        // Settings saved by an earlier version may reference a movement that is no longer offered.
+        if (!exercises.Any(option => option.Value == settings.ExerciseType))
+            settings.ExerciseType = exercises[0].Value;
+    }
 
     private async Task SaveAsync()
     {

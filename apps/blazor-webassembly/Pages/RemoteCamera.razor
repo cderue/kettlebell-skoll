@@ -1,28 +1,29 @@
-@page "/remote/{HostId}"
+﻿@page "/remote/{HostId}"
+@inherits LocalizedComponentBase
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
-<PageTitle>Remote Camera | Kettlebell Skoll</PageTitle>
-<section class="page-heading"><div><span class="eyebrow">REMOTE DEVICE / CAMERA</span><h1>Share this camera</h1><p>Connect to the active workout camera host.</p></div></section>
+<PageTitle>@T("Remote Camera", "Caméra distante") | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">@T("REMOTE DEVICE / CAMERA", "APPAREIL DISTANT / CAMÉRA")</span><h1>@T("Share this camera", "Partager cette caméra")</h1><p>@T("Connect to the active workout camera host.", "Connectez-vous à l’appareil hôte de la séance en cours.")</p></div></section>
 
 <section class="recording-layout">
     <div class="camera-stage recording-preview">
         <video id="remote-camera" class="camera-preview" autoplay playsinline muted></video>
-        @if (connected) { <div class="camera-overlay"><span class="live-dot"></span> SHARING CAMERA</div> }
+        @if (connected) { <div class="camera-overlay"><span class="live-dot"></span> @T("SHARING CAMERA", "CAMÉRA PARTAGÉE")</div> }
     </div>
     <aside class="session-summary">
-        <span class="eyebrow">HOST / @HostId</span>
-        <h2>@(connected ? "Camera connected" : "Ready to connect")</h2>
-        <p>Allow camera access, then leave this page open while the workout is running.</p>
-        <label class="field"><span>Camera</span><select @bind="facing"><option value="environment">Back camera</option><option value="user">Front camera</option></select></label>
+        <span class="eyebrow">@T("HOST", "HÔTE") / @HostId</span>
+        <h2>@(connected ? T("Camera connected", "Caméra connectée") : T("Ready to connect", "Prêt à connecter"))</h2>
+        <p>@T("Allow camera access, then leave this page open while the workout is running.", "Autorisez l’accès à la caméra, puis laissez cette page ouverte pendant la séance.")</p>
+        <label class="field"><span>@T("Camera", "Caméra")</span><select @bind="facing"><option value="environment">@T("Back camera", "Caméra arrière")</option><option value="user">@T("Front camera", "Caméra avant")</option></select></label>
         @if (!string.IsNullOrWhiteSpace(error)) { <p class="sync-message is-error">@error</p> }
         @if (connected)
         {
-            <button class="button button-danger button-start" @onclick="DisconnectAsync">Stop sharing</button>
+            <button class="button button-danger button-start" @onclick="DisconnectAsync">@T("Stop sharing", "Arrêter le partage")</button>
         }
         else
         {
-            <button class="button button-primary button-start" @onclick="ConnectAsync" disabled="@connecting">@(connecting ? "Connecting…" : "Connect camera")</button>
+            <button class="button button-primary button-start" @onclick="ConnectAsync" disabled="@connecting">@(connecting ? T("Connecting…", "Connexion…") : T("Connect camera", "Connecter la caméra"))</button>
         }
     </aside>
 </section>
@@ -43,7 +44,7 @@
             await JS.InvokeVoidAsync("skollRemoteCamera.connectSender", "remote-camera", HostId, facing);
             connected = true;
         }
-        catch (JSException ex) { error = ex.Message; }
+        catch (JSException ex) { error = ex.UserMessage(); }
         finally { connecting = false; }
     }
 

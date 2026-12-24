@@ -95,15 +95,7 @@ test("routes every supported movement through YOLO with the keypoints its counte
         "half-snatch": ["left_wrist", "right_wrist", "left_shoulder", "right_shoulder", "left_elbow", "right_elbow", "nose"],
         "swing": ["left_wrist", "right_wrist", "left_shoulder", "right_shoulder", "left_hip", "right_hip"],
         "kb-clean": ["left_wrist", "right_wrist"],
-        "kb-press": ["left_wrist", "right_wrist"],
-        "pull-up": ["left_wrist", "right_wrist", "nose"],
-        "chin-up": ["left_wrist", "right_wrist", "nose"],
-        "back-squat": ["left_wrist", "right_wrist", "left_hip", "right_hip", "left_knee", "right_knee"],
-        "front-squat": ["left_wrist", "right_wrist", "left_hip", "right_hip", "left_knee", "right_knee"],
-        "lunges": ["left_wrist", "right_wrist", "left_hip", "right_hip", "left_knee", "right_knee"],
-        "deadlift": ["left_wrist", "right_wrist"],
-        "rdl": ["left_wrist", "right_wrist"],
-        "pushup": ["left_wrist", "right_wrist", "left_shoulder", "right_shoulder", "left_elbow", "right_elbow"]
+        "kb-press": ["left_wrist", "right_wrist"]
     };
     const exerciseOptions = settings.match(/private static readonly \(string Value, string Label\)\[\] exercises = \[([\s\S]*?)\];/)?.[1];
     const configuredMovements = [...(exerciseOptions ?? "").matchAll(/\("([^"]+)"/g)].map(match => match[1]).sort();

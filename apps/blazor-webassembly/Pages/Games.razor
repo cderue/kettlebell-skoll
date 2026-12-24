@@ -1,30 +1,31 @@
-@page "/games"
+﻿@page "/games"
+@inherits LocalizedComponentBase
 @implements IAsyncDisposable
 @inject WorkoutStore Store
 
-<PageTitle>Games | Kettlebell Skoll</PageTitle>
-<section class="page-heading"><div><span class="eyebrow">TRAINING / CHALLENGES</span><h1>Games</h1><p>Short challenges use the same local session history.</p></div></section>
+<PageTitle>@T("Games", "Jeux") | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">@T("TRAINING / CHALLENGES", "ENTRAÎNEMENT / DÉFIS")</span><h1>@T("Games", "Jeux")</h1><p>@T("Short challenges use the same local session history.", "Les défis courts utilisent le même historique local de séances.")</p></div></section>
 
 <div class="game-layout">
     <section class="setup-panel game-list">
-        <button class="game-choice @(selectedGame == "minute" ? "is-selected" : "")" @onclick="SelectMinute"><span class="eyebrow">01 / PACE</span><strong>Minute marker</strong><small>Build a steady rhythm over 6 minutes.</small></button>
-        <button class="game-choice @(selectedGame == "ladder" ? "is-selected" : "")" @onclick="SelectLadder"><span class="eyebrow">02 / LADDER</span><strong>Rep ladder</strong><small>Climb a five-step repetition ladder.</small></button>
-        <button class="game-choice @(selectedGame == "sprint" ? "is-selected" : "")" @onclick="SelectSprint"><span class="eyebrow">03 / SPRINT</span><strong>Two-minute sprint</strong><small>Accumulate as many reps as you can.</small></button>
+        <button class="game-choice @(selectedGame == "minute" ? "is-selected" : "")" @onclick="SelectMinute"><span class="eyebrow">01 / @T("PACE", "RYTHME")</span><strong>@T("Minute marker", "Repère minute")</strong><small>@T("Build a steady rhythm over 6 minutes.", "Installez un rythme régulier sur 6 minutes.")</small></button>
+        <button class="game-choice @(selectedGame == "ladder" ? "is-selected" : "")" @onclick="SelectLadder"><span class="eyebrow">02 / @T("LADDER", "ÉCHELLE")</span><strong>@T("Rep ladder", "Échelle de répétitions")</strong><small>@T("Climb a five-step repetition ladder.", "Gravissez une échelle de cinq paliers.")</small></button>
+        <button class="game-choice @(selectedGame == "sprint" ? "is-selected" : "")" @onclick="SelectSprint"><span class="eyebrow">03 / SPRINT</span><strong>@T("Two-minute sprint", "Sprint de deux minutes")</strong><small>@T("Accumulate as many reps as you can.", "Accumulez le plus de répétitions possible.")</small></button>
     </section>
     <section class="session-summary game-stage">
-        <span class="eyebrow">CHALLENGE / @selectedGame.ToUpperInvariant()</span>
+        <span class="eyebrow">@T("CHALLENGE", "DÉFI") / @selectedGame.ToUpperInvariant()</span>
         @if (isRunning)
         {
             <div class="live-clock game-clock">@TimeLabel(elapsed)</div>
             <div class="rep-count game-reps">@reps</div>
-            <button class="button button-primary button-start" @onclick="AddRep">Record rep <span aria-hidden="true">+</span></button>
-            <button class="button button-danger button-start" @onclick="FinishAsync">Finish challenge</button>
+            <button class="button button-primary button-start" @onclick="AddRep">@T("Record rep", "Compter une rép.") <span aria-hidden="true">+</span></button>
+            <button class="button button-danger button-start" @onclick="FinishAsync">@T("Finish challenge", "Terminer le défi")</button>
         }
         else
         {
             <h2>@GameTitle</h2>
             <p>@GameDescription</p>
-            <button class="button button-primary button-start" @onclick="StartAsync">Start challenge <span aria-hidden="true">→</span></button>
+            <button class="button button-primary button-start" @onclick="StartAsync">@T("Start challenge", "Lancer le défi") <span aria-hidden="true">→</span></button>
         }
         @if (!string.IsNullOrWhiteSpace(message)) { <p class="save-message" role="status">@message</p> }
     </section>
@@ -38,8 +39,10 @@
     private string message = "";
     private CancellationTokenSource? timerCancellation;
 
-    private string GameTitle => selectedGame switch { "ladder" => "Rep ladder", "sprint" => "Two-minute sprint", _ => "Minute marker" };
-    private string GameDescription => selectedGame switch { "ladder" => "A 5-minute climb. Complete a rep at each minute marker.", "sprint" => "A fast two-minute test. Keep moving until the timer ends.", _ => "Six minutes to find a repeatable pace." };
+    private string GameTitle => selectedGame switch { "ladder" => T("Rep ladder", "Échelle de répétitions"), "sprint" => T("Two-minute sprint", "Sprint de deux minutes"), _ => T("Minute marker", "Repère minute") };
+    private string GameDescription => selectedGame switch { "ladder" => T("A 5-minute climb. Complete a rep at each minute marker.", "Une montée de 5 minutes. Réalisez une répétition à chaque repère minute."), "sprint" => T("A fast two-minute test. Keep moving until the timer ends.", "Un test rapide de deux minutes. Continuez jusqu’à la fin du chrono."), _ => T("Six minutes to find a repeatable pace.", "Six minutes pour trouver un rythme reproductible.") };
+    // Stored in session history; stays English so records do not depend on the interface language.
+    private string GameStorageTitle => selectedGame switch { "ladder" => "Rep ladder", "sprint" => "Two-minute sprint", _ => "Minute marker" };
     private int LimitSeconds => selectedGame switch { "ladder" => 300, "sprint" => 120, _ => 360 };
 
     private void SelectMinute() => SelectGame("minute");
@@ -79,8 +82,8 @@
         if (!isRunning) return;
         timerCancellation?.Cancel();
         isRunning = false;
-        await Store.SaveAsync(new SessionRecord { Id = Guid.NewGuid().ToString("N"), Date = DateTimeOffset.UtcNow, Reps = reps, DurationSeconds = elapsed, Side = "auto", Exercise = $"Game: {GameTitle}", Format = "challenge" });
-        message = $"Challenge saved: {reps} reps in {TimeLabel(elapsed)}.";
+        await Store.SaveAsync(new SessionRecord { Id = Guid.NewGuid().ToString("N"), Date = DateTimeOffset.UtcNow, Reps = reps, DurationSeconds = elapsed, Side = "auto", Exercise = $"Game: {GameStorageTitle}", Format = "challenge" });
+        message = T($"Challenge saved: {reps} reps in {TimeLabel(elapsed)}.", $"Défi enregistré : {reps} répétitions en {TimeLabel(elapsed)}.");
     }
 
     private static string TimeLabel(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";

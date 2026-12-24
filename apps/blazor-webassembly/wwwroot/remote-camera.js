@@ -60,10 +60,14 @@ window.skollRemoteCamera = (() => {
         },
         async connectSender(videoId, hostId, facing) {
             await stopSender(videoId);
-            senderStream = await navigator.mediaDevices.getUserMedia({
-                audio: false,
-                video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }
-            });
+            try {
+                senderStream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }
+                });
+            } catch (error) {
+                throw new Error(window.skollCamera.describeError(error));
+            }
             await window.skollCamera.attach(videoId, senderStream);
             senderPeer = new Peer(peerOptions());
             return new Promise((resolve, reject) => {

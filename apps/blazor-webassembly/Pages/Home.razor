@@ -8,7 +8,7 @@
 @using QRCoder
 @using System.Text
 
-<PageTitle>Live Session | Kettlebell Skoll</PageTitle>
+<PageTitle>@T("Live Session", "Séance en direct") | Kettlebell Skoll</PageTitle>
 
 <div class="session-page @(isRunning ? "session-page--live" : "session-setup")">
 @if (!isRunning)
@@ -26,7 +26,7 @@
 {
 	<section class="session-live">
 		<div class="live-heading">
-			<div><span class="eyebrow">LIVE SESSION / @exercise.ToUpperInvariant()</span><h1>@format</h1></div>
+			<div><span class="eyebrow">@T("LIVE SESSION", "SÉANCE EN DIRECT") / @exercise.ToUpperInvariant()</span><h1>@format</h1></div>
 			<div class="live-clock">@TimeLabel(elapsedSeconds)</div>
 		</div>
 		<div class="live-grid">
@@ -34,18 +34,18 @@
 				@if (cameraEnabled)
 				{
 					<video id="session-camera" class="camera-preview" autoplay playsinline muted></video>
-					<div class="camera-overlay"><span class="live-dot"></span> CAMERA ACTIVE</div>
+					<div class="camera-overlay"><span class="live-dot"></span> @T("CAMERA ACTIVE", "CAMÉRA ACTIVE")</div>
 					@if (remoteMode && remoteQrDataUrl is not null)
 					{
-						<div class="remote-share"><img src="@remoteQrDataUrl" alt="QR code to connect a remote camera" /><div><strong>Connect a second device</strong><a href="@remoteUrl">@remoteUrl</a></div></div>
+						<div class="remote-share"><img src="@remoteQrDataUrl" alt="@T("QR code to connect a remote camera", "QR code pour connecter une caméra distante")" /><div><strong>@T("Connect a second device", "Connectez un second appareil")</strong><a href="@remoteUrl">@remoteUrl</a></div></div>
 					}
 				}
 				else
 				{
 					<div class="camera-empty">
 						<div class="camera-glyph">KS</div>
-						<p>Camera preview is off</p>
-						<button class="btn btn-secondary" @onclick="EnableCameraAsync">Enable camera</button>
+						<p>@T("Camera preview is off", "Aperçu caméra désactivé")</p>
+						<button class="btn btn-secondary" @onclick="EnableCameraAsync">@T("Enable camera", "Activer la caméra")</button>
 					</div>
 				}
 				@if (!string.IsNullOrWhiteSpace(cameraMessage)) { <p class="inline-message">@cameraMessage</p> }
@@ -60,35 +60,35 @@
 				}
 			</div>
 			<aside class="live-stats">
-				<span class="eyebrow">REPETITIONS</span>
+				<span class="eyebrow">@T("REPETITIONS", "RÉPÉTITIONS")</span>
 				<div class="rep-count">@reps</div>
-				<div class="stat-pair"><span>Failed reps</span><strong>@failedReps</strong></div>
-				<div class="stat-pair"><span>Hand</span><strong>@side</strong></div>
-				<div class="stat-pair"><span>Load</span><strong>@weightKg kg</strong></div>
+				<div class="stat-pair"><span>@T("Failed reps", "Répétitions ratées")</span><strong>@failedReps</strong></div>
+				<div class="stat-pair"><span>@T("Hand", "Main")</span><strong>@SideLabel</strong></div>
+				<div class="stat-pair"><span>@T("Load", "Charge")</span><strong>@weightKg kg</strong></div>
 				<div class="rep-controls">
 					@if (!poseEnabled)
 					{
-						<button class="btn btn-primary" disabled="@(paused || countdownSeconds > 0)" @onclick="AddRep">+ Add rep</button>
-						<button class="btn btn-ghost" disabled="@(paused || countdownSeconds > 0)" @onclick="AddFailedRep">Failed rep</button>
+						<button class="btn btn-primary" disabled="@(paused || countdownSeconds > 0)" @onclick="AddRep">+ @T("Add rep", "Ajouter une rép.")</button>
+						<button class="btn btn-ghost" disabled="@(paused || countdownSeconds > 0)" @onclick="AddFailedRep">@T("Failed rep", "Rép. ratée")</button>
 					}
 					else
 					{
-						<span class="pose-status"><span class="live-dot"></span> AUTO COUNTING · @counterState.Phase.ToUpperInvariant()</span>
+						<span class="pose-status"><span class="live-dot"></span> @T("AUTO COUNTING", "COMPTAGE AUTO") · @counterState.Phase.ToUpperInvariant()</span>
 						@if (ExerciseKey == "half-snatch")
 						{
 							<details class="text-sm break-words">
-								<summary>Half-snatch diagnostics</summary>
+								<summary>@T("Half-snatch diagnostics", "Diagnostics half-snatch")</summary>
 								<p>@T("Fixation monitoring:", "Contrôle de fixation :") @(settings.MonitorElbowFixation ? T("Enabled", "Activé") : T("Disabled (overhead and descent still required)", "Désactivé (overhead et descente toujours requis)"))</p>
-								<p>Live: @counterState.PoseDiagnostic</p>
-								<p>Last attempt: @(counterState.LastAttemptDiagnostic ?? "No completed attempt")</p>
-								<p>overhead-not-reached: wrist never crossed the overhead threshold. elbow-fixation-not-met: required continuous elbow extension was not observed. tracking-lost: waiting for the locked wrist.</p>
+								<p>@T("Live:", "En direct :") @counterState.PoseDiagnostic</p>
+								<p>@T("Last attempt:", "Dernière tentative :") @(counterState.LastAttemptDiagnostic ?? T("No completed attempt", "Aucune tentative terminée"))</p>
+								<p>@T("overhead-not-reached: wrist never crossed the overhead threshold. elbow-fixation-not-met: required continuous elbow extension was not observed. tracking-lost: waiting for the locked wrist.", "overhead-not-reached : le poignet n’a jamais franchi le seuil overhead. elbow-fixation-not-met : l’extension continue du coude requise n’a pas été observée. tracking-lost : en attente du poignet verrouillé.")</p>
 							</details>
 						}
 					}
 				</div>
 				<div class="session-controls">
-					<button class="btn btn-outline" @onclick="TogglePause">@(paused ? "Resume" : "Pause")</button>
-					<button class="btn btn-error" @onclick="FinishSessionAsync">@(countdownSeconds > 0 ? "Cancel session" : "Finish session")</button>
+					<button class="btn btn-outline" @onclick="TogglePause">@(paused ? T("Resume", "Reprendre") : "Pause")</button>
+					<button class="btn btn-error" @onclick="FinishSessionAsync">@(countdownSeconds > 0 ? T("Cancel session", "Annuler la séance") : T("Finish session", "Terminer la séance"))</button>
 				</div>
 			</aside>
 		</div>
@@ -188,7 +188,7 @@ else
 
 @code {
 	private static readonly string[] formats = ["AMRAP", "EMOM", "FOR TIME", "TABATA"];
-	private static readonly string[] exercises = ["Half Snatch", "Swing", "KB Clean", "KB Press", "Pull-up", "Chin-up", "Back Squat", "Front Squat", "Deadlift", "RDL", "Push-up", "Lunges"];
+	private static readonly string[] exercises = ["Half Snatch", "Swing", "KB Clean", "KB Press"];
 	private CancellationTokenSource? timerCancellation;
 	private string format = "TABATA";
 	private string exercise = "Half Snatch";
@@ -231,11 +231,6 @@ else
 		"half snatch" => "half-snatch",
 		"kb clean" => "kb-clean",
 		"kb press" => "kb-press",
-		"pull-up" => "pull-up",
-		"chin-up" => "chin-up",
-		"back squat" => "back-squat",
-		"front squat" => "front-squat",
-		"push-up" => "pushup",
 		_ => exercise.ToLowerInvariant()
 	};
 
@@ -333,7 +328,7 @@ else
 				}
 				remoteUrl = connection.RemoteUrl;
 				remoteQrDataUrl = CreateQrDataUrl(remoteUrl);
-				cameraMessage = "Waiting for the second device to connect.";
+				cameraMessage = T("Waiting for the second device to connect.", "En attente de la connexion du second appareil.");
 				await InvokeAsync(StateHasChanged);
 			}
 			else
@@ -349,7 +344,7 @@ else
 		}
 		catch (JSException ex)
 		{
-			cameraMessage = ex.Message;
+			cameraMessage = ex.UserMessage();
 			poseEnabled = false;
 		}
 	}
@@ -358,7 +353,7 @@ else
 	public Task OnRemoteCameraConnected()
 	{
 		if (!isRunning) return Task.CompletedTask;
-		cameraMessage = "Remote camera connected. Automatic pose counting is active.";
+		cameraMessage = T("Remote camera connected. Automatic pose counting is active.", "Caméra distante connectée. Le comptage automatique est actif.");
 		return InvokeAsync(async () =>
 		{
 			await StartPoseAndRecordingAsync();
@@ -530,17 +525,17 @@ else
 				return;
 			}
 			poseEnabled = true;
-			cameraMessage = "Automatic pose counting is active.";
+			cameraMessage = T("Automatic pose counting is active.", "Le comptage automatique est actif.");
 		}
 		catch (JSException ex)
 		{
 			poseEnabled = false;
-			cameraMessage = $"Automatic pose counting is unavailable: {ex.Message}";
+			cameraMessage = T($"Automatic pose counting is unavailable: {ex.UserMessage()}", $"Comptage automatique indisponible : {ex.UserMessage()}");
 		}
 
 		if (!settings.RecordingsEnabled) return;
 		try { await JS.InvokeVoidAsync("skollRecordings.start", "session-camera"); }
-		catch (JSException ex) { cameraMessage = $"Video recording is unavailable: {ex.Message}"; }
+		catch (JSException ex) { cameraMessage = T($"Video recording is unavailable: {ex.UserMessage()}", $"Enregistrement vidéo indisponible : {ex.UserMessage()}"); }
 	}
 
 	private static string TimeLabel(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";

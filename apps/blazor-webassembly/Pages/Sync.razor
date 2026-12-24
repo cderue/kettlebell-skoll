@@ -1,45 +1,46 @@
-@page "/sync"
+﻿@page "/sync"
+@inherits LocalizedComponentBase
 @inject HttpClient Http
 @inject WorkoutStore Store
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 
-<PageTitle>Sync | Kettlebell Skoll</PageTitle>
-<section class="page-heading"><div><span class="eyebrow">TOOLS / REMOTE SERVICE</span><h1>Session sync</h1><p>Merge local workouts with your session API.</p></div></section>
+<PageTitle>@T("Sync", "Synchronisation") | Kettlebell Skoll</PageTitle>
+<section class="page-heading"><div><span class="eyebrow">@T("TOOLS / REMOTE SERVICE", "OUTILS / SERVICE DISTANT")</span><h1>@T("Session sync", "Synchronisation des séances")</h1><p>@T("Merge local workouts with your session API.", "Fusionnez vos séances locales avec votre API de séances.")</p></div></section>
 
 <section class="setup-panel sync-panel">
-    <label class="field field-card"><span>API base URL</span><input type="url" @bind="baseUrl" placeholder="http://localhost:3001" /></label>
+    <label class="field field-card"><span>@T("API base URL", "URL de base de l’API")</span><input type="url" @bind="baseUrl" placeholder="http://localhost:3001" /></label>
     <div class="sync-controls">
-        <button class="button button-secondary" @onclick="LoadAuthenticationAsync" disabled="@busy">Load sign-in options</button>
+        <button class="button button-secondary" @onclick="LoadAuthenticationAsync" disabled="@busy">@T("Load sign-in options", "Charger les options de connexion")</button>
         @if (authMode == "StaticWebApps")
         {
-            <button class="button button-secondary" @onclick='() => StaticSignIn("aad")'>Sign in with Microsoft</button>
-            <button class="button button-secondary" @onclick='() => StaticSignIn("github")'>Sign in with GitHub</button>
-            <button class="button button-secondary" @onclick="StaticSignOut">Sign out</button>
+            <button class="button button-secondary" @onclick='() => StaticSignIn("aad")'>@T("Sign in with Microsoft", "Se connecter avec Microsoft")</button>
+            <button class="button button-secondary" @onclick='() => StaticSignIn("github")'>@T("Sign in with GitHub", "Se connecter avec GitHub")</button>
+            <button class="button button-secondary" @onclick="StaticSignOut">@T("Sign out", "Se déconnecter")</button>
         }
     </div>
     @if (authMode == "OpenIddict")
     {
-        <label class="field field-card"><span>Email</span><input type="email" autocomplete="username" @bind="email" /></label>
-        <label class="field field-card"><span>Password</span><input type="password" autocomplete="current-password" @bind="password" /></label>
+        <label class="field field-card"><span>@T("Email", "E-mail")</span><input type="email" autocomplete="username" @bind="email" /></label>
+        <label class="field field-card"><span>@T("Password", "Mot de passe")</span><input type="password" autocomplete="current-password" @bind="password" /></label>
         <div class="sync-buttons">
-            <button class="button button-secondary" @onclick="SignInAsync" disabled="@busy">Sign in</button>
-            <button class="button button-secondary" @onclick="RegisterAsync" disabled="@busy">Create account</button>
-            <button class="button button-secondary" @onclick="SignOutAsync" disabled="@busy">Sign out</button>
+            <button class="button button-secondary" @onclick="SignInAsync" disabled="@busy">@T("Sign in", "Se connecter")</button>
+            <button class="button button-secondary" @onclick="RegisterAsync" disabled="@busy">@T("Create account", "Créer un compte")</button>
+            <button class="button button-secondary" @onclick="SignOutAsync" disabled="@busy">@T("Sign out", "Se déconnecter")</button>
         </div>
     }
-    <p class="help-copy">The service must expose <code>/api/health</code>, <code>/api/sessions</code>, and <code>/api/sessions/sync</code>.</p>
+    <p class="help-copy">@T("The service must expose", "Le service doit exposer") <code>/api/health</code>, <code>/api/sessions</code> @T("and", "et") <code>/api/sessions/sync</code>.</p>
     <div class="history-summary sync-summary">
-        <div><span>LOCAL</span><strong>@localCount</strong></div>
-        <div><span>PUSHED</span><strong>@pushed</strong></div>
-        <div><span>PULLED</span><strong>@pulled</strong></div>
-        <div><span>REMOTE TOTAL</span><strong>@(remoteTotal?.ToString() ?? "—")</strong></div>
+        <div><span>@T("LOCAL", "LOCALES")</span><strong>@localCount</strong></div>
+        <div><span>@T("PUSHED", "ENVOYÉES")</span><strong>@pushed</strong></div>
+        <div><span>@T("PULLED", "REÇUES")</span><strong>@pulled</strong></div>
+        <div><span>@T("REMOTE TOTAL", "TOTAL DISTANT")</span><strong>@(remoteTotal?.ToString() ?? "—")</strong></div>
     </div>
     <div class="sync-controls">
-        <p class="help-copy">Last sync: @(lastSyncAt?.ToLocalTime().ToString("MMM d, yyyy · HH:mm") ?? "Never")</p>
+        <p class="help-copy">@T("Last sync:", "Dernière synchronisation :") @(lastSyncAt is null ? T("Never", "Jamais") : D(lastSyncAt.Value))</p>
         <div class="sync-buttons">
-            <button class="button button-secondary" @onclick="CheckHealthAsync" disabled="@busy">Check API</button>
-            <button class="button button-primary" @onclick="SyncAsync" disabled="@busy">@(busy ? "Syncing…" : "Sync now")</button>
+            <button class="button button-secondary" @onclick="CheckHealthAsync" disabled="@busy">@T("Check API", "Vérifier l’API")</button>
+            <button class="button button-primary" @onclick="SyncAsync" disabled="@busy">@(busy ? T("Syncing…", "Synchronisation…") : T("Sync now", "Synchroniser"))</button>
         </div>
     </div>
     @if (!string.IsNullOrWhiteSpace(message)) { <p class="sync-message @(hasError ? "is-error" : "")" role="status">@message</p> }
@@ -65,7 +66,7 @@
     {
         baseUrl = await Store.LoadStateAsync(BaseUrlKey, Navigation.BaseUri.TrimEnd('/'));
         try { await JS.InvokeVoidAsync("skollAuth.completeSignIn"); }
-        catch (JSException ex) { message = ex.Message; hasError = true; }
+        catch (JSException ex) { message = ex.UserMessage(); hasError = true; }
         var savedDate = await Store.LoadStateAsync<string?>(LastSyncKey, null);
         if (DateTimeOffset.TryParse(savedDate, out var parsed)) lastSyncAt = parsed;
         localCount = (await Store.LoadAsync()).Count;
@@ -79,10 +80,10 @@
         {
             var config = await JS.InvokeAsync<AuthenticationConfig>("skollAuth.getConfig", baseUrl.Trim());
             authMode = config.Mode;
-            message = authMode == "Identity" ? "This API uses legacy Identity authentication." : "";
+            message = authMode == "Identity" ? T("This API uses legacy Identity authentication.", "Cette API utilise l’authentification Identity héritée.") : "";
             hasError = false;
         }
-        catch (JSException ex) { authMode = ""; message = ex.Message; hasError = true; }
+        catch (JSException ex) { authMode = ""; message = ex.UserMessage(); hasError = true; }
         finally { busy = false; }
     }
 
@@ -94,14 +95,14 @@
             await Store.SaveStateAsync(BaseUrlKey, baseUrl.Trim());
             await JS.InvokeVoidAsync("skollAuth.signIn", baseUrl.Trim(), email, password);
         }
-        catch (JSException ex) { message = ex.Message; hasError = true; }
+        catch (JSException ex) { message = ex.UserMessage(); hasError = true; }
         finally { password = ""; busy = false; }
     }
 
     private async Task SignOutAsync()
     {
-        try { await JS.InvokeVoidAsync("skollAuth.signOut", baseUrl.Trim()); message = "Signed out."; hasError = false; }
-        catch (JSException ex) { message = ex.Message; hasError = true; }
+        try { await JS.InvokeVoidAsync("skollAuth.signOut", baseUrl.Trim()); message = T("Signed out.", "Déconnecté."); hasError = false; }
+        catch (JSException ex) { message = ex.UserMessage(); hasError = true; }
     }
 
     private async Task RegisterAsync()
@@ -110,10 +111,10 @@
         try
         {
             await JS.InvokeVoidAsync("skollAuth.register", baseUrl.Trim(), email, password);
-            message = "Account created. Sign in to continue.";
+            message = T("Account created. Sign in to continue.", "Compte créé. Connectez-vous pour continuer.");
             hasError = false;
         }
-        catch (JSException ex) { message = ex.Message; hasError = true; }
+        catch (JSException ex) { message = ex.UserMessage(); hasError = true; }
         finally { password = ""; busy = false; }
     }
 
@@ -128,10 +129,10 @@
         try
         {
             using var response = await Http.GetAsync(uri);
-            message = response.IsSuccessStatusCode ? "API is reachable." : $"API returned HTTP {(int)response.StatusCode}.";
+            message = response.IsSuccessStatusCode ? T("API is reachable.", "L’API est joignable.") : T($"API returned HTTP {(int)response.StatusCode}.", $"L’API a renvoyé HTTP {(int)response.StatusCode}.");
             hasError = !response.IsSuccessStatusCode;
         }
-        catch (Exception ex) { message = ex.Message; hasError = true; }
+        catch (Exception ex) { message = ex is JSException js ? js.UserMessage() : ex.Message; hasError = true; }
         finally { busy = false; }
     }
 
@@ -152,7 +153,7 @@
             if (config.Mode == "OpenIddict")
             {
                 var token = await JS.InvokeAsync<string?>("skollAuth.token", baseUrl.Trim());
-                if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException("Sign in before synchronizing.");
+                if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException(T("Sign in before synchronizing.", "Connectez-vous avant de synchroniser."));
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
             }
             using var response = await Http.SendAsync(request);
@@ -166,9 +167,9 @@
             await Store.ReplaceAsync(merged);
             lastSyncAt = DateTimeOffset.UtcNow;
             await Store.SaveStateAsync(LastSyncKey, lastSyncAt.Value.ToString("O"));
-            message = "Sessions synchronized.";
+            message = T("Sessions synchronized.", "Séances synchronisées.");
         }
-        catch (Exception ex) { message = ex.Message; hasError = true; }
+        catch (Exception ex) { message = ex is JSException js ? js.UserMessage() : ex.Message; hasError = true; }
         finally { busy = false; }
     }
 
@@ -181,7 +182,7 @@
             return true;
         }
         uri = new Uri("http://localhost");
-        message = "Enter a valid http or https API URL.";
+        message = T("Enter a valid http or https API URL.", "Saisissez une URL d’API http ou https valide.");
         hasError = true;
         return false;
     }

@@ -1,4 +1,4 @@
-namespace KettlebellSkoll.Blazor;
+﻿namespace KettlebellSkoll.Blazor;
 
 /// <summary>Counts repetitions from pose landmarks.</summary>
 public sealed class RepCounter
@@ -133,14 +133,6 @@ public sealed class RepCounter
             case "swing": UpdateCycle(normalizedY, 0.45, BackswingThreshold, true); break;
             case "kb-clean": UpdateCycle(normalizedY, cameraView == "profile" ? 0.48 : 0.45, BackswingThreshold, true); break;
             case "kb-press": UpdateCycle(normalizedY, 0.45, 0.45, true); break;
-            case "pull-up":
-            case "chin-up": UpdatePullup(normalizedY, keypoints, frameHeight); break;
-            case "back-squat":
-            case "front-squat": UpdateGapCycle(HipKneeGap(keypoints, frameHeight), -0.18, -0.02); break;
-            case "lunges": UpdateGapCycle(HipKneeGap(keypoints, frameHeight), -0.18, -0.08); break;
-            case "deadlift":
-            case "rdl": UpdateCycle(normalizedY, 0.58, 0.78, true); break;
-            case "pushup": UpdatePushup(keypoints, timestampMs); break;
             default: UpdateHalfSnatch(normalizedY, timestampMs, wristIsRising); break;
         }
 
@@ -202,51 +194,6 @@ public sealed class RepCounter
             if (y <= top) { reachedTop = true; state.Phase = "overhead"; }
             else if (y >= bottom) CompleteAttempt();
         }
-    }
-
-    private void UpdatePullup(double wristY, PoseKeypoint[] points, int height)
-    {
-        var nose = Find(points, "nose");
-        if (nose is null || nose.Score < ScoreThreshold) return;
-        var gap = nose.Y / height - wristY;
-        UpdateGapCycle(gap, 0, 0.18);
-    }
-
-    private void UpdateGapCycle(double? gap, double top, double bottom)
-    {
-        if (gap is null) return;
-        if (state.Phase is "waiting" or "backswing")
-        {
-            if (gap >= bottom) { StartAttempt(); reachedTop = true; state.Phase = "overhead"; }
-            else if (gap > top) { StartAttempt(); state.Phase = "drive"; }
-            else state.Phase = "backswing";
-        }
-        else if (state.Phase == "drive")
-        {
-            if (gap >= bottom) { reachedTop = true; state.Phase = "overhead"; }
-            else if (gap <= top) CompleteAttempt();
-        }
-        else if (state.Phase == "overhead" && gap < bottom) state.Phase = "descent";
-        else if (state.Phase == "descent")
-        {
-            if (gap >= bottom) { reachedTop = true; state.Phase = "overhead"; }
-            else if (gap <= top) CompleteAttempt();
-        }
-    }
-
-    private void UpdatePushup(PoseKeypoint[] points, double now)
-    {
-        var angle = ElbowAngle(points, "right") ?? ElbowAngle(points, "left");
-        if (angle is null) return;
-        if (state.Phase is "waiting" or "backswing")
-        {
-            if (angle <= 110) { StartAttempt(); reachedTop = true; state.Phase = "overhead"; }
-            else if (angle >= 155) { StartAttempt(); state.Phase = "drive"; }
-            else state.Phase = "backswing";
-        }
-        else if (state.Phase == "drive" && angle <= 110) { reachedTop = true; state.Phase = "overhead"; }
-        else if (state.Phase == "overhead" && angle > 110) state.Phase = "descent";
-        else if (state.Phase == "descent" && angle >= 155) CompleteAttempt();
     }
 
     private void UpdateElbowHold(double now)
@@ -420,13 +367,6 @@ public sealed class RepCounter
         chinNormY = nose is not null && nose.Score >= ScoreThreshold
             ? nose.Y / height + (sternumNormY - nose.Y / height) * 0.6
             : Math.Max(0, sternumNormY - 0.05);
-    }
-
-    private double? HipKneeGap(PoseKeypoint[] points, int height)
-    {
-        var hips = new[] { Find(points, "left_hip"), Find(points, "right_hip") }.Where(point => point is not null && point.Score >= ScoreThreshold).Select(point => point!.Y).ToList();
-        var knees = new[] { Find(points, "left_knee"), Find(points, "right_knee") }.Where(point => point is not null && point.Score >= ScoreThreshold).Select(point => point!.Y).ToList();
-        return hips.Count == 0 || knees.Count == 0 ? null : hips.Average() / height - knees.Average() / height;
     }
 
     private static double? ElbowAngle(PoseKeypoint[] points, string activeSide)

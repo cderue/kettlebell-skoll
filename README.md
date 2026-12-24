@@ -1,60 +1,88 @@
 ---
 title: Kettlebell Skoll
 description: A .NET 10 Blazor WebAssembly PWA and API for tracking kettlebell workouts.
-ms.date: 2026-11-26
+ms.date: 2026-12-22
 ---
 
 ## Overview
 
-Kettlebell Skoll is a responsive training application for planning, recording, reviewing, and
-syncing kettlebell workouts. The Blazor WebAssembly PWA can run in a browser on desktop or mobile,
-uses browser storage for local workout history, and supports optional session synchronization
-through the companion API.
+Kettlebell Skoll is a responsive training application for recording, reviewing, and syncing
+kettlebell workouts. The Blazor WebAssembly PWA runs in a browser on desktop or mobile, counts
+repetitions from the camera with an in-browser YOLO26 pose model, stores workout history in
+browser storage, and supports optional session synchronization through the companion API.
+
+![Kettlebell Skoll session setup on desktop](docs/screenshots/blazor-session-desktop.png)
 
 ## Blazor WebAssembly App
 
 The PWA includes:
 
-* **Session**: configure AMRAP, EMOM, FOR TIME, or TABATA workouts and track repetitions
+* **Live session**: configure AMRAP, EMOM, FOR TIME, or TABATA workouts and track repetitions
 * **Camera counting**: use a device camera for pose-based counting or add repetitions manually
-* **Remote camera**: connect a second device to the live session
-* **History**: browse up to 50 locally stored sessions
-* **Plan**: schedule planned workouts
-* **Analysis**: review session totals and progress
-* **Games**: practice with interactive training modes
-* **Recordings**: capture and manage browser workout recordings
-* **Profile and settings**: manage athlete details and workout preferences
+* **Remote camera**: connect a second device to the live session by scanning a QR code
+* **History**: browse up to 50 locally stored sessions and export them as CSV
+* **Recordings**: capture and manage workout clips stored in the browser (IndexedDB)
 * **Sync**: merge local workouts with a configured session API
+* **Settings**: default exercise, camera view (front or profile), failed-rep counting,
+  half-snatch fixation thresholds, and recordings
+* **Profile**: athlete details and training targets kept in the browser
+* **Training plan** and **Analysis**: shown in the navigation as *Coming soon*; preview pages
+  remain reachable at `/plan` and `/analysis`
 
 The app is built with .NET 10, Blazor WebAssembly, Tailwind CSS, and DaisyUI. A web app manifest
-and service worker provide PWA installation and update behavior.
+and service worker provide PWA installation and update behavior. The side rail collapses into a
+drawer on small screens.
 
-Session setup provides bounded sliders and step buttons, a live duration/load summary, and
-exclusive device/remote camera choices (the internal camera-off mode is currently hidden). TABATA duration includes every configured work and
-rest interval, matching the timer; FOR TIME shows its time cap, not a predicted finish time.
-The current Blazor session engine supports one movement per session.
+### Session setup and live counting
+
+The setup page shows two numbered panels, **Workout format** and **Movement setup**, next to a
+**Session summary** card, with the **Start session** button in the page heading. Every numeric
+parameter uses a bounded step control (−/+ buttons plus a slider), and the format, active hand
+(Left/Auto/Right), kettlebell count (1 or 2), and camera source use segmented controls. The summary
+shows the total duration, the format, the hand, the load with the total mass, a kettlebell
+illustration colored by weight, and a **Camera** selector with two exclusive choices: **This
+device** or **2nd device** (the internal camera-off mode is currently hidden). TABATA duration
+includes every configured work and rest interval, matching the timer; FOR TIME shows its time cap,
+not a predicted finish time. The current Blazor session engine supports one movement per session.
 
 Starting a session shows a 10-second preparation countdown centered over the camera area,
 including when the camera is off. The workout timer and both
 manual and automatic repetition counts start only after it ends. You can pause the countdown
 or cancel it without saving an empty session. Camera access requires HTTPS or localhost.
 All supported movements use the YOLO26n-pose ONNX model in the browser. The COCO-17 model
-provides the wrists, elbows, shoulders, nose, hips, and knees required by the existing repetition
-counter rules.
+provides the wrists, elbows, shoulders, nose, and hips required by the repetition counter rules.
 
-During automatic half-snatch counting, expand **Half-snatch diagnostics** beside the counters
-to see the detected hand, camera view, elbow angle, continuous fixation time, and shoulder/elbow/wrist
-coordinates and confidence scores. The last-attempt snapshot distinguishes `overhead-not-reached`
-from `elbow-fixation-not-met`; `tracking-lost` means the locked wrist is below the confidence threshold
-or absent, so counting waits rather than switching arms. Diagnostics stay in memory and are not uploaded.
-For a counting issue, share the last-attempt text together with the selected hand, camera view,
-fixation setting, and a short description of the movement; no camera recording is required.
+### Supported movements
 
-**Settings > Monitor half-snatch fixation** is enabled by default, including for previously saved
-settings. Turn it off and save to skip only the elbow-angle and fixation-duration check for
-half-snatch; overhead and descent are still required. Angle/duration inputs are disabled while
-monitoring is off, but their saved values are retained and used again when monitoring is re-enabled.
-Diagnostics explicitly show `fixation-monitoring=disabled`. Other movements are unaffected.
+The exercise selector offers four kettlebell movements. Each one is counted automatically from
+the same pose keypoints, using the rule that matches its mechanics:
+
+| Movement | Counting rule |
+| --- | --- |
+| Half Snatch | Wrist locked to one side (or auto-detected), backswing → drive → overhead → descent; optional elbow fixation check |
+| Swing | Wrist cycle between backswing and chest height; the arm must touch the torso during the backswing |
+| KB Clean | Wrist cycle to rack height (threshold adjusted for the profile camera view) |
+| KB Press | Wrist cycle from rack to overhead |
+
+### Automatic counting
+
+Every movement goes through the same pipeline: the YOLO26 pose runs on each camera frame, the
+counter picks the wrist to track according to the **Active hand** selector (**Auto** follows the
+highest visible wrist, or the rising wrist for half snatch), and a repetition is a full
+backswing → drive → top → descent cycle. The live panel shows the current phase next to
+**AUTO COUNTING** so you can see what the counter is waiting for. An attempt that ends without
+reaching its top position is recorded as a failed rep; **Settings > Count failed reps** controls
+whether failed reps are shown and saved with the session. **Settings > Camera view** (front or
+profile) adjusts the height thresholds for half snatch and KB clean.
+
+Movement-specific checks:
+
+* **Swing**: the arm must touch the torso during the backswing, otherwise the cycle is a failed rep.
+* **KB Clean** and **KB Press**: the wrist must reach rack height (clean) or overhead (press)
+  before coming back down.
+* **Half Snatch**: the wrist stays locked to one arm for the whole attempt; if it drops below the
+  confidence threshold the counter waits (`tracking-lost`) rather than switching arms. An optional
+  elbow fixation check requires the elbow to stay extended overhead for a configured time.
 
 ### Pose model and licensing
 
@@ -71,13 +99,27 @@ step before publishing. The published service worker caches `.onnx`, `.mjs`, and
 
 ## Screenshots
 
-![Kettlebell Skoll workout session setup](docs/screenshots/blazor-session-desktop.png)
+| Mobile session setup | Preparation countdown |
+| --- | --- |
+| ![Session setup on mobile](docs/screenshots/blazor-session-mobile.png) | ![Live session preparation countdown](docs/screenshots/blazor-session-countdown.png) |
+
+The screenshots show the English interface with the AMRAP format (12 min, 100-rep goal, Half
+Snatch, 24 kg). They were captured from the local development server at 1440×900 (desktop and
+countdown) and 390×844 at 2× (mobile).
 
 ## Repository Structure
 
-* `apps/blazor-webassembly`: .NET 10 Blazor WebAssembly PWA
+* `apps/blazor-webassembly`: .NET 10 Blazor WebAssembly PWA, its Node pose/authentication tests,
+  and the bundled `yolo26n-pose.onnx` model
 * `apps/api`: ASP.NET Core API, Identity, OpenIddict, and PostgreSQL integration
-* `infra`: Azure Bicep deployment and image-build scripts
+* `tests/RepCounterRegression`: .NET regression harness for the repetition counter
+* `infra`: Azure Bicep template and parameters (see [infra/README.md](infra/README.md))
+* `scripts`: PowerShell deployment helpers (ACR image builds, infrastructure, App Service
+  deployment, Key Vault secrets) and the ONNX Runtime copy step used by the CSS build
+* `.github/workflows`: `deploy-application.yml` builds and deploys the containers to Azure on
+  pushes to `main`
+* `justfile`: `just` recipes wrapping the ACR build and Bicep preview/deploy scripts
+* `compose.yaml`: local Docker Compose stack (PostgreSQL, migrations, API, PWA)
 * `docs/screenshots`: application screenshots
 
 ## Prerequisites
@@ -151,12 +193,17 @@ registered client explicitly if you change its redirect URI.
 ## Tests
 
 The repository includes Node-based authentication and pose-inference tests, plus a focused
-.NET regression harness for repetition counting:
+.NET regression harness for repetition counting. `npm test` runs everything, including the
+.NET harness; use the second command to run only the harness:
 
 ```powershell
 npm test
 npm run test:rep-counter
 ```
+
+The pose tests exercise the YOLO26 ONNX decoding (highest-confidence person, COCO-17 keypoint
+mapping, output-shape validation), tracking-loss reporting, the movement-to-keypoint routing, the
+bundled WebAssembly runtime, and the published service worker cache list.
 
 Build both .NET projects before deployment:
 
@@ -181,20 +228,7 @@ For OpenIddict, configure these API settings:
 * `Authentication__OpenIddict__ClientId`: optional; defaults to `kettlebell-skoll`.
 * `Authentication__OpenIddict__CertificatePath` and `Authentication__OpenIddict__CertificatePassword`: a PFX certificate with a private key, required outside development. Store the password in a secret store, not in source control. Development uses development certificates.
 
-After migrating the database, run the API with `--register-oidc-client` once to register the configured public client. Registration fails if that client ID already exists; update the registered client explicitly when changing its redirect URI. Use the same HTTPS origin for frontend and API in production. For local development, HTTP is allowed on localhost and the frontend origin must be listed under `Cors:AllowedOrigins` in the API configuration.
-
-For example, with PostgreSQL running locally and the Blazor app at `http://localhost:5054`, configure the API in PowerShell:
-
-```powershell
-$env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:ConnectionStrings__workouts = '<PostgreSQL connection string>'
-$env:Authentication__Mode = 'OpenIddict'
-$env:Authentication__OpenIddict__Issuer = 'http://localhost:5080/api/'
-$env:Authentication__OpenIddict__RedirectUri = 'http://localhost:5054/sync'
-dotnet run --project apps/api/KettlebellSkoll.Api.csproj -- --migrate
-dotnet run --project apps/api/KettlebellSkoll.Api.csproj -- --register-oidc-client
-dotnet run --project apps/api/KettlebellSkoll.Api.csproj
-```
+After migrating the database, run the API with `--register-oidc-client` once to register the configured public client. Registration fails if that client ID already exists; update the registered client explicitly when changing its redirect URI. Use the same HTTPS origin for frontend and API in production. For local development, HTTP is allowed on localhost and the frontend origin must be listed under `Cors:AllowedOrigins` in the API configuration. See [Run the API Locally](#run-the-api-locally) for a complete local OpenIddict example.
 
 In production behind a TLS-terminating proxy, configure trusted forwarded headers so the API recognizes the original HTTPS request. Never accept forwarded headers from untrusted clients.
 
