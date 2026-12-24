@@ -29,6 +29,9 @@ jobs:
       AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_CONTAINER_REGISTRY: ${{ vars.AZURE_CONTAINER_REGISTRY }}
+      AZURE_API_APP_NAME: ${{ vars.AZURE_API_APP_NAME }}
+      AZURE_WEB_APP_NAME: ${{ vars.AZURE_WEB_APP_NAME }}
       IMAGE_TAG: ${{ github.sha }}
 
     steps:
@@ -40,7 +43,7 @@ jobs:
       - name: Validate deployment variables
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($Name in 'AZURE_CLIENT_ID', 'AZURE_TENANT_ID', 'AZURE_SUBSCRIPTION_ID', 'AZURE_RESOURCE_GROUP') {
+          foreach ($Name in 'AZURE_CLIENT_ID', 'AZURE_TENANT_ID', 'AZURE_SUBSCRIPTION_ID', 'AZURE_RESOURCE_GROUP', 'AZURE_CONTAINER_REGISTRY', 'AZURE_API_APP_NAME', 'AZURE_WEB_APP_NAME') {
               if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($Name))) {
                   throw "Configure the GitHub Actions repository variable '$Name' before deploying."
               }
@@ -56,7 +59,7 @@ jobs:
       - name: Build and push API and frontend images in ACR
         run: |
           $ErrorActionPreference = 'Stop'
-          & '.\scripts\Build-AcrImages.ps1' -Tag $env:IMAGE_TAG -Confirm:$false
+          & '.\scripts\Build-AcrImages.ps1' -Tag $env:IMAGE_TAG -RegistryName $env:AZURE_CONTAINER_REGISTRY -Confirm:$false
           @(
               '### Built image tags'
               ''
@@ -71,5 +74,8 @@ jobs:
               -SubscriptionId $env:AZURE_SUBSCRIPTION_ID `
               -ResourceGroup $env:AZURE_RESOURCE_GROUP `
               -Tag $env:IMAGE_TAG `
+              -RegistryName $env:AZURE_CONTAINER_REGISTRY `
+              -ApiAppName $env:AZURE_API_APP_NAME `
+              -WebAppName $env:AZURE_WEB_APP_NAME `
               -Deploy `
               -Confirm:$false

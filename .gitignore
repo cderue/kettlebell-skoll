@@ -12,3 +12,4 @@ hooks/
 .DS_Store
 Thumbs.db
 .azure/
+infra/main.bicepparam

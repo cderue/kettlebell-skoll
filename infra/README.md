@@ -37,6 +37,19 @@ role; no registry passwords are configured.
 * A secure PostgreSQL administrator password.
 * Permission to create role assignments if you supply any RBAC assignments.
 
+## Parameter file
+
+`infra/main.bicepparam` is ignored by Git because it contains your real resource names. Create
+it from the committed example before running any script or `just` recipe:
+
+```powershell
+Copy-Item infra/main.example.bicepparam infra/main.bicepparam
+```
+
+Then set `keyVaultName`, `containerRegistryName`, `webAppName`, `apiAppName`, `apiPlanName`,
+`workloadNetworkName`, the image tags, and the tags block. The scripts stop with a clear
+message if the file is missing.
+
 ## Deploy
 
 ### PowerShell deployment script
@@ -82,8 +95,8 @@ From the repository root:
 
 The default checks both images and apps, then previews the changes. `-Deploy` updates and
 restarts both apps after confirmation. `-WhatIf` makes no Azure calls.
-API, frontend, and registry names default to literal values in `main.bicepparam`; override them
-with `-ApiAppName`, `-WebAppName`, and `-RegistryName`. Images are pinned by digest to avoid mutable tag changes.
+API, frontend, and registry names default to literal values in your local `main.bicepparam`;
+override them with `-ApiAppName`, `-WebAppName`, and `-RegistryName`. Images are pinned by digest to avoid mutable tag changes.
 The script verifies the stored container references, not application health. Updates are
 sequential, not atomic; an error stops the script but does not roll back an earlier update.
 
@@ -109,9 +122,12 @@ Configure these repository variables under **Settings > Secrets and variables > 
 | Variable | Value |
 |----------|-------|
 | `AZURE_CLIENT_ID` | Client ID of the deployment app registration or managed identity |
-| `AZURE_TENANT_ID` | `<tenant-id>` |
-| `AZURE_SUBSCRIPTION_ID` | `<subscription-id>` |
-| `AZURE_RESOURCE_GROUP` | `<resource-group>` |
+| `AZURE_TENANT_ID` | Microsoft Entra tenant ID |
+| `AZURE_SUBSCRIPTION_ID` | Target subscription ID |
+| `AZURE_RESOURCE_GROUP` | Existing resource group containing the registry and both App Services |
+| `AZURE_CONTAINER_REGISTRY` | ACR name (`containerRegistryName`) |
+| `AZURE_API_APP_NAME` | API App Service name (`apiAppName`) |
+| `AZURE_WEB_APP_NAME` | Frontend App Service name (`webAppName`) |
 
 Configure a federated identity credential on the Azure deployment identity:
 
@@ -126,8 +142,9 @@ for container configuration and restarts. The Web Apps' own pull identities rema
 separate from this CI identity.
 
 The Windows runner supplies PowerShell and Azure CLI. No Azure password, client secret,
-PostgreSQL password, or Docker installation is required. Resource names come from
-`main.bicepparam`; deploy the infrastructure and configure the Azure identity first.
+PostgreSQL password, or Docker installation is required. Resource names come from the
+repository variables above, because `main.bicepparam` is not committed; deploy the
+infrastructure and configure the Azure identity first.
 The workflow does not create infrastructure, change authentication, configure secrets,
 or apply migrations. It verifies container references through the existing deployment
 script, not end-to-end application health. Keep `apiImageTag` and `webImageTag` aligned
@@ -204,8 +221,8 @@ The checked-in parameter file uses West Europe for Key Vault and ACR,
 and North Europe for the API, frontend, shared App Service plan, PostgreSQL, and workload VNet (`workloadLocation` and
 `workloadNetworkName`). This split addresses subscription restrictions observed during deployment.
 The earlier West Europe VNet is retained, not deleted. Check subscription quota and capacity
-before reusing these regional settings. The shared plan retains the existing name
-`asp-skoll-dev-example`; the new frontend is `app-skoll-web-dev-example`.
+before reusing these regional settings. The frontend App Service shares the API's plan
+(`apiPlanName`).
 
 The template no longer manages Static Web Apps or its linked backend. Incremental deployment
 does not delete the previously deployed Static Web App; retain it until routing and
@@ -287,8 +304,8 @@ After successful builds, the script ends with the image names and tags:
 
 ```text
 Built and pushed image tags:
-kettlebell-skoll/api:20261127104006
-kettlebell-skoll/web:20261127104006
+kettlebell-skoll/api:20260101120000
+kettlebell-skoll/web:20260101120000
 ```
 
 Only images actually built are listed; `-WhatIf` does not report images as published.

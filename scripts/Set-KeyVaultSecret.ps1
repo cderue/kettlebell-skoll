@@ -30,6 +30,7 @@ $ErrorActionPreference = 'Stop'
 if ($MyInvocation.InvocationName -ne '.') {
     if (-not $VaultName) {
         $ParametersPath = Join-Path $PSScriptRoot '../infra/main.bicepparam'
+        if (-not (Test-Path $ParametersPath)) { throw 'Copy infra/main.example.bicepparam to infra/main.bicepparam and set your resource names, or pass the script parameters.' }
         $ParametersText = Get-Content -Raw $ParametersPath
         if ($ParametersText -notmatch "(?m)^\s*param\s+keyVaultName\s*=\s*'([^']+)'\s*$") {
             throw 'Set a literal keyVaultName in main.bicepparam or pass -VaultName.'

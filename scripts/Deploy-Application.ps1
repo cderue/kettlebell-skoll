@@ -62,7 +62,9 @@ $ErrorActionPreference = 'Stop'
 
 if ($MyInvocation.InvocationName -ne '.') {
     if (-not $RegistryName -or -not $ApiAppName -or -not $WebAppName) {
-        $ParametersText = Get-Content -Raw (Join-Path $PSScriptRoot '..\infra\main.bicepparam')
+        $ParametersPath = Join-Path $PSScriptRoot '..\infra\main.bicepparam'
+        if (-not (Test-Path $ParametersPath)) { throw 'Copy infra/main.example.bicepparam to infra/main.bicepparam and set your resource names, or pass the script parameters.' }
+        $ParametersText = Get-Content -Raw $ParametersPath
         foreach ($ParameterName in 'containerRegistryName', 'apiAppName', 'webAppName') {
             if (($ParameterName -eq 'containerRegistryName' -and $RegistryName) -or
                 ($ParameterName -eq 'apiAppName' -and $ApiAppName) -or

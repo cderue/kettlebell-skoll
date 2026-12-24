@@ -55,7 +55,9 @@ if ($MyInvocation.InvocationName -ne '.') {
     }
 
     $TemplatePath = (Resolve-Path (Join-Path $PSScriptRoot '../infra/main.bicep')).Path
-    $ParametersPath = (Resolve-Path (Join-Path $PSScriptRoot '../infra/main.bicepparam')).Path
+    $ParametersPath = Join-Path $PSScriptRoot '../infra/main.bicepparam'
+    if (-not (Test-Path $ParametersPath)) { throw 'Copy infra/main.example.bicepparam to infra/main.bicepparam and set your resource names.' }
+    $ParametersPath = (Resolve-Path $ParametersPath).Path
     $TargetArguments = @('--subscription', $SubscriptionId, '--resource-group', $ResourceGroup)
     $TemplateArguments = @('--template-file', $TemplatePath, '--parameters', $ParametersPath)
 
