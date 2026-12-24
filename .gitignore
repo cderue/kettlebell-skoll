@@ -11,3 +11,4 @@ hooks/
 *.d.ts
 .DS_Store
 Thumbs.db
+.azure/
