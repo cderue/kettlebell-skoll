@@ -99,13 +99,15 @@ step before publishing. The published service worker caches `.onnx`, `.mjs`, and
 
 ## Screenshots
 
-| Mobile session setup | Preparation countdown |
+| Mobile session setup | Live session |
 | --- | --- |
-| ![Session setup on mobile](docs/screenshots/blazor-session-mobile.png) | ![Live session preparation countdown](docs/screenshots/blazor-session-countdown.png) |
+| ![Session setup on mobile](docs/screenshots/blazor-session-mobile.png) | ![Live session with a half snatch camera feed, 130 repetitions at 10:00](docs/screenshots/blazor-session-countdown.png) |
 
 The screenshots show the English interface with the AMRAP format (12 min, 100-rep goal, Half
 Snatch, 24 kg). They were captured from the local development server at 1440×900 (desktop and
-countdown) and 390×844 at 2× (mobile).
+live session) and 390×844 at 2× (mobile). The live session camera area shows a sample half
+snatch photo (`docs/snatch.jpeg`, background extended to landscape in `docs/snatch-wide.jpeg`) in
+place of the live feed, with the repetition count and elapsed time set to illustrative values.
 
 ## Repository Structure
 
