@@ -3,13 +3,15 @@
 <ScrollView>
   <StackLayout class="page">
     <StackLayout class="card">
-      <Label class="section-title" text="Profile"></Label>
+      <Label class="eyebrow" text="Athlete profile"></Label>
+      <Label class="title" text="Make it yours."></Label>
+      <Label class="muted" text="Your name personalizes the training dashboard."></Label>
       <StackLayout class="field">
-        <Label text="First name"></Label>
+        <Label class="field-label" text="FIRST NAME"></Label>
         <TextField [text]="profile.profile().firstName" (textChange)="profile.patch({ firstName: $event.object.text })"></TextField>
       </StackLayout>
       <StackLayout class="field">
-        <Label text="Last name"></Label>
+        <Label class="field-label" text="LAST NAME"></Label>
         <TextField [text]="profile.profile().lastName" (textChange)="profile.patch({ lastName: $event.object.text })"></TextField>
       </StackLayout>
     </StackLayout>

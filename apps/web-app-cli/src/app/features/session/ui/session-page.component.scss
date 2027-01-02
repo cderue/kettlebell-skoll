@@ -544,6 +544,35 @@
   font-size: 0.75rem;
 }
 
+.setup-summary-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.setup-summary-group {
+  padding: 0.75rem;
+  border-radius: 1rem;
+  border: 1px solid hsl(var(--bc) / 0.08);
+  background: linear-gradient(180deg, hsl(var(--bc) / 0.02), hsl(var(--bc) / 0.04));
+}
+
+.setup-summary-group__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  color: rgb(186 202 221);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+
+  i {
+    color: rgb(96 165 250);
+  }
+}
+
 .setup-summary-item {
   display: flex;
   flex-direction: column;
@@ -633,6 +662,12 @@
 
   .setup-summary-item {
     padding: 0.65rem 0.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .setup-summary-grid {
+    grid-template-columns: 1fr;
   }
 }
 

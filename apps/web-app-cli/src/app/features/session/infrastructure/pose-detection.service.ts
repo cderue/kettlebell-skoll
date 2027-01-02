@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { PoseLandmarker, FilesetResolver, PoseLandmarkerResult } from '@mediapipe/tasks-vision';
-import { PoseKeypoint } from '../domain/keypoint';
+import { PoseKeypoint } from '@demo-workspace-cliwrap/shared-core';
 
 export type { PoseKeypoint };
 

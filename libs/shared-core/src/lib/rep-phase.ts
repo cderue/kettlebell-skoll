@@ -42,10 +42,10 @@ export const CLEAN_RACK_THRESHOLD_PROFILE = 0.48;
  * The wrist doesn't return to the hip between reps, so we close the cycle
  * as soon as the wrist drops back into the rack zone.
  */
-export const PRESS_RACK_THRESHOLD = 0.45;
+export const PRESS_RACK_THRESHOLD = 0.44;
 
 /** Profile-view (sagittal) variant — slightly more permissive. */
-export const PRESS_RACK_THRESHOLD_PROFILE = 0.48;
+export const PRESS_RACK_THRESHOLD_PROFILE = 0.46;
 
 /**
  * Pull-up / chin-up thresholds, expressed as the normalized vertical gap
@@ -93,7 +93,7 @@ export const PUSHUP_BOTTOM_ANGLE = 110;
  * more permissive, since the hips don't drop as low as in a squat.
  */
 export const LUNGE_TOP_GAP = -0.18;
-export const LUNGE_DEPTH_GAP = -0.08;
+export const LUNGE_DEPTH_GAP = -0.09;
 
 /**
  * Maximum normalized horizontal distance between the wrist and the torso

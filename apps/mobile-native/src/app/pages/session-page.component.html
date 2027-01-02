@@ -1,41 +1,233 @@
 <ActionBar title="Session"></ActionBar>
 
-<ScrollView>
-  <StackLayout class="page">
-    <StackLayout class="card">
-      <Label class="section-title" text="Session setup"></Label>
+<GridLayout rows="*" class="session-page">
+  <ScrollView *ngIf="!isRunning()">
+    <StackLayout class="home-page">
+      <StackLayout class="home-header">
+        <Label class="home-eyebrow" text="CONFIGURER LA SESSION"></Label>
+        <Label class="home-title" [text]="sessionFormatTitle()"></Label>
+        <Label class="home-subtitle" text="Choisis un format puis ajuste les paramètres avant de lancer le chronomètre."></Label>
+      </StackLayout>
 
-      <StackLayout class="field">
-        <Label text="Exercise"></Label>
-        <StackLayout class="segmented">
-          <Button [class.active]="settings.exerciseType() === 'half-snatch'" text="Half snatch" (tap)="settings.setExerciseType('half-snatch')"></Button>
-          <Button [class.active]="settings.exerciseType() === 'swing'" text="Swing" (tap)="settings.setExerciseType('swing')"></Button>
+      <StackLayout class="home-divider"></StackLayout>
+
+      <StackLayout class="home-section">
+        <Label class="home-section-label" text="FORMAT"></Label>
+        <Label class="home-subtitle" text="EMOM, AMRAP, FOR TIME, TABATA" style="margin-bottom: 12"></Label>
+        <GridLayout columns="*,*,*,*" class="setup-tab-row">
+          <Button *ngFor="let format of sessionFormats; let i = index" [col]="i" class="setup-tab" [class.active]="prefs.sessionFormat() === format" [text]="format === 'for-time' ? 'FOR TIME' : (format | uppercase)" (tap)="prefs.setSessionFormat(format)"></Button>
+        </GridLayout>
+      </StackLayout>
+
+      <StackLayout class="home-divider"></StackLayout>
+
+      <StackLayout class="home-section">
+        <Label class="home-section-label" text="PARAMÈTRES DU FORMAT"></Label>
+        <Label class="home-subtitle" [text]="sessionFormatSummary()" style="margin-bottom: 16"></Label>
+
+        <StackLayout *ngIf="prefs.sessionFormat() === 'amrap'">
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="DURÉE (MIN)"></Label>
+            <Slider class="setup-slider" minValue="5" maxValue="60" [value]="prefs.amrapMinutes()" (loaded)="styleSlider($event)" (valueChange)="prefs.setAmrapMinutes($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="5 min"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.amrapMinutes() + ' min'"></Label>
+              <Label col="2" class="setup-scale-max" text="60 min"></Label>
+            </GridLayout>
+          </StackLayout>
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="OBJECTIF"></Label>
+            <Slider class="setup-slider" minValue="1" maxValue="1000" [value]="prefs.goal()" (loaded)="styleSlider($event)" (valueChange)="prefs.setGoal($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="1"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.goal() + ' reps'"></Label>
+              <Label col="2" class="setup-scale-max" text="1000"></Label>
+            </GridLayout>
+          </StackLayout>
+        </StackLayout>
+
+        <StackLayout *ngIf="prefs.sessionFormat() === 'emom'">
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="DURÉE (MIN)"></Label>
+            <Slider class="setup-slider" minValue="1" maxValue="60" [value]="prefs.emomMinutes()" (loaded)="styleSlider($event)" (valueChange)="prefs.setEmomMinutes($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="1 min"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.emomMinutes() + ' min'"></Label>
+              <Label col="2" class="setup-scale-max" text="60 min"></Label>
+            </GridLayout>
+          </StackLayout>
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="TRAVAIL (S)"></Label>
+            <Slider class="setup-slider" minValue="1" maxValue="59" [value]="prefs.emomWorkSeconds()" (loaded)="styleSlider($event)" (valueChange)="prefs.setEmomWorkSeconds($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="1 s"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.emomWorkSeconds() + ' s'"></Label>
+              <Label col="2" class="setup-scale-max" text="59 s"></Label>
+            </GridLayout>
+          </StackLayout>
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="OBJECTIF"></Label>
+            <Slider class="setup-slider" minValue="1" maxValue="1000" [value]="prefs.goal()" (loaded)="styleSlider($event)" (valueChange)="prefs.setGoal($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="1"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.goal() + ' reps'"></Label>
+              <Label col="2" class="setup-scale-max" text="1000"></Label>
+            </GridLayout>
+          </StackLayout>
+        </StackLayout>
+
+        <StackLayout *ngIf="prefs.sessionFormat() === 'for-time'">
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="OBJECTIF REPS"></Label>
+            <Slider class="setup-slider" minValue="1" maxValue="1000" [value]="prefs.forTimeTargetReps()" (loaded)="styleSlider($event)" (valueChange)="prefs.setForTimeTargetReps($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="1"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.forTimeTargetReps() + ' reps'"></Label>
+              <Label col="2" class="setup-scale-max" text="1000"></Label>
+            </GridLayout>
+          </StackLayout>
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="TIME CAP (MIN)"></Label>
+            <Slider class="setup-slider" minValue="1" maxValue="180" [value]="prefs.forTimeTimeCapMinutes()" (loaded)="styleSlider($event)" (valueChange)="prefs.setForTimeTimeCapMinutes($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="1 min"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.forTimeTimeCapMinutes() + ' min'"></Label>
+              <Label col="2" class="setup-scale-max" text="180 min"></Label>
+            </GridLayout>
+          </StackLayout>
+        </StackLayout>
+
+        <StackLayout *ngIf="prefs.sessionFormat() === 'tabata'">
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="ROUNDS"></Label>
+            <Slider class="setup-slider" minValue="1" maxValue="60" [value]="prefs.tabataRounds()" (loaded)="styleSlider($event)" (valueChange)="prefs.setTabataRounds($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="1"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.tabataRounds() + ''"></Label>
+              <Label col="2" class="setup-scale-max" text="60"></Label>
+            </GridLayout>
+          </StackLayout>
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="TRAVAIL (S)"></Label>
+            <Slider class="setup-slider" minValue="1" maxValue="60" [value]="prefs.tabataWorkSeconds()" (loaded)="styleSlider($event)" (valueChange)="prefs.setTabataWorkSeconds($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="1 s"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.tabataWorkSeconds() + ' s'"></Label>
+              <Label col="2" class="setup-scale-max" text="60 s"></Label>
+            </GridLayout>
+          </StackLayout>
+          <StackLayout class="setup-slider-block">
+            <Label class="setup-slider-label" text="REPOS (S)"></Label>
+            <Slider class="setup-slider" minValue="0" maxValue="60" [value]="prefs.tabataRestSeconds()" (loaded)="styleSlider($event)" (valueChange)="prefs.setTabataRestSeconds($event.object.value); styleSlider($event)"></Slider>
+            <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+              <Label col="0" class="setup-scale-min" text="0 s"></Label>
+              <Label col="1" class="setup-scale-value" [text]="prefs.tabataRestSeconds() + ' s'"></Label>
+              <Label col="2" class="setup-scale-max" text="60 s"></Label>
+            </GridLayout>
+          </StackLayout>
         </StackLayout>
       </StackLayout>
 
-      <StackLayout class="field">
-        <Label text="Hand"></Label>
-        <StackLayout class="segmented">
-          <Button [class.active]="activeSide() === 'left'" text="Left" (tap)="activeSide.set('left')"></Button>
-          <Button [class.active]="activeSide() === 'auto'" text="Auto" (tap)="activeSide.set('auto')"></Button>
-          <Button [class.active]="activeSide() === 'right'" text="Right" (tap)="activeSide.set('right')"></Button>
+      <StackLayout class="home-divider"></StackLayout>
+
+      <StackLayout class="home-section">
+        <Label class="home-section-label" text="PARAMÈTRES DU MOUVEMENT"></Label>
+        <Label class="home-subtitle" [text]="movementOptionsSummary()" style="margin-bottom: 16"></Label>
+
+        <StackLayout class="setup-summary-row">
+          <GridLayout columns="*,*">
+            <StackLayout col="0" class="setup-dropdown-col">
+              <Label class="setup-slider-label" text="EXERCICE"></Label>
+              <GridLayout columns="*,auto" class="setup-dropdown" (tap)="pickExercise()">
+                <Label col="0" class="setup-dropdown-value" [text]="exerciseLabel()"></Label>
+                <Label col="1" class="setup-dropdown-chevron" text="&#8964;"></Label>
+              </GridLayout>
+            </StackLayout>
+            <StackLayout col="1" class="setup-dropdown-col setup-dropdown-col-right">
+              <Label class="setup-slider-label" text="KETTLEBELL"></Label>
+              <GridLayout columns="*,auto" class="setup-dropdown" (tap)="pickKettlebellCount()">
+                <Label col="0" class="setup-dropdown-value" [text]="kettlebellCountLabel()"></Label>
+                <Label col="1" class="setup-dropdown-chevron" text="&#8964;"></Label>
+              </GridLayout>
+            </StackLayout>
+          </GridLayout>
+        </StackLayout>
+        <StackLayout class="setup-slider-block">
+          <Label class="setup-slider-label" text="POIDS"></Label>
+          <Slider class="setup-slider" minValue="2" maxValue="48" [value]="kettlebellKg()" (loaded)="styleSlider($event)" (valueChange)="setWeight($event.object.value); styleSlider($event)"></Slider>
+          <GridLayout columns="auto,*,auto" class="setup-slider-scale">
+            <Label col="0" class="setup-scale-min" text="2 kg"></Label>
+            <Label col="1" class="setup-scale-value" [text]="kettlebellKg() + ' kg'"></Label>
+            <Label col="2" class="setup-scale-max" text="48 kg"></Label>
+          </GridLayout>
         </StackLayout>
       </StackLayout>
 
-      <StackLayout class="field">
-        <Label text="KB count"></Label>
-        <StackLayout class="segmented">
-          <Button [class.active]="kettlebellCount() === 1" text="1 KB" (tap)="kettlebellCount.set(1)"></Button>
-          <Button [class.active]="kettlebellCount() === 2" text="2 KB" (tap)="kettlebellCount.set(2)"></Button>
+      <StackLayout class="home-divider"></StackLayout>
+
+      <StackLayout class="home-section">
+        <Label class="home-section-label" text="PARAMÈTRES DE LA CAMÉRA"></Label>
+        <Label class="home-subtitle" [text]="cameraSettingsSummary()" style="margin-bottom: 16"></Label>
+
+        <StackLayout class="setup-summary-row">
+          <Label class="setup-slider-label" text="MAIN"></Label>
+          <GridLayout columns="*,*,*" class="setup-switch-group">
+            <Button col="0" class="setup-switch-button" [class.active]="activeSide() === 'left'" text="Gauche" (tap)="activeSide.set('left')"></Button>
+            <Button col="1" class="setup-switch-button" [class.active]="activeSide() === 'auto'" text="Auto" (tap)="activeSide.set('auto')"></Button>
+            <Button col="2" class="setup-switch-button" [class.active]="activeSide() === 'right'" text="Droite" (tap)="activeSide.set('right')"></Button>
+          </GridLayout>
+        </StackLayout>
+
+        <StackLayout class="setup-summary-row">
+          <Label class="setup-slider-label" text="VUE CAMÉRA"></Label>
+          <GridLayout columns="*,*" class="setup-switch-group setup-switch-group-compact">
+            <Button col="0" class="setup-switch-button" [class.active]="settings.cameraView() === 'front'" text="Face" (tap)="settings.setCameraView('front')"></Button>
+            <Button col="1" class="setup-switch-button" [class.active]="settings.cameraView() === 'profile'" text="Profil" (tap)="settings.setCameraView('profile')"></Button>
+          </GridLayout>
         </StackLayout>
       </StackLayout>
 
-      <StackLayout class="field">
-        <Label [text]="'Weight: ' + kettlebellKg() + ' kg'"></Label>
-        <Slider minValue="2" maxValue="48" [value]="kettlebellKg()" (valueChange)="setWeight($event.object.value)"></Slider>
-      </StackLayout>
-
-      <Label class="muted" [text]="summary()"></Label>
+      <Label *ngIf="cameraError()" class="danger-accent camera-error" [text]="cameraError()"></Label>
+      <Button class="home-primary-cta" text="COMMENCER LA SESSION" (tap)="startSession()"></Button>
     </StackLayout>
-  </StackLayout>
-</ScrollView>
+  </ScrollView>
+
+  <GridLayout *ngIf="isRunning()" class="live-session">
+    <MediaPipePoseView
+      [cameraPosition]="cameraPosition"
+      (loaded)="onCameraLoaded($event)"
+      (detection)="onPoseDetected($event)">
+    </MediaPipePoseView>
+
+    <AbsoluteLayout class="pose-overlay">
+      <Label *ngFor="let point of posePoints()" class="pose-point" [left]="point.left" [top]="point.top"></Label>
+    </AbsoluteLayout>
+
+    <GridLayout rows="auto,*,auto" class="live-overlay">
+      <GridLayout row="0" columns="*,auto" class="metrics-overlay">
+        <StackLayout col="0" class="metric-overlay">
+          <Label class="overlay-label" [text]="isCounting() ? 'TEMPS' : 'CAMÉRA PRÊTE'"></Label>
+          <Label class="session-timer" [text]="elapsedLabel()"></Label>
+        </StackLayout>
+        <StackLayout col="1" class="metric-overlay reps-overlay">
+          <Label class="overlay-label" text="REPS"></Label>
+          <Label class="rep-count" [text]="reps()"></Label>
+        </StackLayout>
+      </GridLayout>
+
+      <StackLayout *ngIf="countdown() > 0" row="1" class="countdown-overlay" verticalAlignment="center">
+        <Label class="countdown-label" [text]="countdown()"></Label>
+        <Label class="countdown-caption" text="PRÉPAREZ-VOUS"></Label>
+      </StackLayout>
+
+      <StackLayout row="2" class="controls-overlay">
+        <Label class="movement-cue" [text]="poseVisible() ? movementCue() : 'Placez tout votre corps dans le cadre'"></Label>
+        <Label class="session-summary" [text]="summary()"></Label>
+        <GridLayout columns="*,*" class="session-action-row">
+          <Button col="0" class="pause-action" [text]="isPaused() ? 'REPRENDRE' : 'PAUSE'" (tap)="togglePause()"></Button>
+          <Button col="1" class="finish-action" text="TERMINER ET ENREGISTRER" (tap)="finishSession()"></Button>
+        </GridLayout>
+      </StackLayout>
+    </GridLayout>
+  </GridLayout>
+</GridLayout>

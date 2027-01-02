@@ -1,0 +1,22 @@
+{
+  "name": "session-sync-functions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Azure Functions backend for session history sync with MongoDB",
+  "main": "dist/src/functions/*.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rimraf dist",
+    "func:start": "npm run build && func start",
+    "start": "npm run func:start"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.5.0",
+    "mongodb": "^6.10.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.6",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.6.3"
+  }
+}

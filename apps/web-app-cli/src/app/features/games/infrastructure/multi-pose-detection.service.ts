@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { PoseLandmarker, FilesetResolver, PoseLandmarkerResult } from '@mediapipe/tasks-vision';
-import { PoseKeypoint } from '../../session/domain/keypoint';
+import { PoseKeypoint } from '@demo-workspace-cliwrap/shared-core';
 
 const LANDMARK_NAMES: string[] = [
   'nose', 'left_eye_inner', 'left_eye', 'left_eye_outer',

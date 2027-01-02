@@ -2,21 +2,25 @@
 
 <ScrollView>
   <StackLayout class="page">
-    <StackLayout class="card">
-      <Label class="section-title" text="History"></Label>
-      <Label [text]="history.totalReps() + ' reps · ' + history.totalDurationSeconds() + ' s'"></Label>
+    <StackLayout class="card hero">
+      <Label class="eyebrow" text="Training archive"></Label>
+      <Label class="title" text="Your work adds up."></Label>
+      <Label class="metric" [text]="history.totalReps() + ' REPS'"></Label>
+      <Label class="muted" [text]="history.totalDurationSeconds() + ' seconds under load'"></Label>
     </StackLayout>
 
     <StackLayout class="card" *ngIf="history.history().length; else empty">
+      <Label class="section-title" text="All sessions"></Label>
       <StackLayout *ngFor="let record of history.history()" class="row">
-        <Label [text]="record.date | date:'short'"></Label>
-        <Label [text]="record.reps + ' reps'"></Label>
+        <Label class="muted" [text]="record.date | date:'short'"></Label>
+        <Label class="accent" [text]="record.reps + ' reps'"></Label>
       </StackLayout>
     </StackLayout>
 
     <ng-template #empty>
-      <StackLayout class="card">
-        <Label text="No sessions stored yet."></Label>
+      <StackLayout class="card empty-state">
+        <Label class="section-title" text="Nothing logged yet"></Label>
+        <Label class="muted" text="Completed sessions will appear here."></Label>
       </StackLayout>
     </ng-template>
   </StackLayout>

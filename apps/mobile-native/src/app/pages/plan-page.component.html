@@ -2,21 +2,24 @@
 
 <ScrollView>
   <StackLayout class="page">
-    <StackLayout class="card">
-      <Label class="section-title" text="Plan"></Label>
-      <Label [text]="plan.sessions().length + ' planned sessions'"></Label>
+    <StackLayout class="card hero">
+      <Label class="eyebrow" text="Weekly rhythm"></Label>
+      <Label class="title" text="Stay on plan."></Label>
+      <Label class="metric" [text]="plan.sessions().length + ' SESSIONS'"></Label>
     </StackLayout>
 
     <StackLayout class="card" *ngIf="plan.sessions().length; else none">
+      <Label class="section-title" text="Upcoming sessions"></Label>
       <StackLayout *ngFor="let session of plan.sessions()" class="row">
-        <Label [text]="session.dayOfWeek"></Label>
-        <Label [text]="session.format | uppercase"></Label>
+        <Label class="muted" [text]="session.dayOfWeek"></Label>
+        <Label class="accent" [text]="session.format | uppercase"></Label>
       </StackLayout>
     </StackLayout>
 
     <ng-template #none>
-      <StackLayout class="card">
-        <Label text="No planned workouts."></Label>
+      <StackLayout class="card empty-state">
+        <Label class="section-title" text="Open week"></Label>
+        <Label class="muted" text="No workouts are planned yet."></Label>
       </StackLayout>
     </ng-template>
   </StackLayout>

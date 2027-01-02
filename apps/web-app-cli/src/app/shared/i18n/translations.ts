@@ -1,6 +1,6 @@
 import { Lang } from '../domain/lang';
 import { ActiveSide } from '../domain/active-side';
-import { RepPhase } from '../../features/session/domain/rep-phase';
+import { RepPhase } from '@demo-workspace-cliwrap/shared-core';
 
 export interface Translations {
   subtitle: string;
@@ -150,6 +150,8 @@ export interface Translations {
   syncPageSubtitle: string;
   syncBaseUrlLabel: string;
   syncBaseUrlHelp: string;
+  syncApiKeyLabel: string;
+  syncApiKeyHelp: string;
   syncNow: string;
   syncInProgress: string;
   syncLastAt: string;
@@ -414,7 +416,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     sessionSetupSubtitle: 'Choisissez le format puis ajustez les paramètres avant de lancer le chronomètre.',
     sessionSetupFormatLabel: 'Format',
     sessionSetupParametersLabel: 'Paramètres du format',
-    sessionSetupSummaryLabel: 'Exercice',
+    sessionSetupSummaryLabel: 'Résumé',
     sessionFormatMinutesUnit: 'min',
     sessionFormatSecondsUnit: 's',
     sessionFormatRoundsLabel: 'Rounds',
@@ -509,9 +511,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     planDuplicateHelp: 'Choisissez les jours cibles pour copier cette séance.',
     planDuplicateApply: 'Dupliquer',
     syncPageTitle: 'Synchronisation',
-    syncPageSubtitle: "Sauvegardez et fusionnez l'historique avec le backend Node.js / MongoDB",
+    syncPageSubtitle: "Sauvegardez et fusionnez l'historique avec le backend Azure Functions / MongoDB",
     syncBaseUrlLabel: 'URL du backend',
-    syncBaseUrlHelp: "Ex. http://localhost:3001 (par défaut). Le service expose /api/sessions et /api/sessions/sync.",
+    syncBaseUrlHelp: "Ex. http://localhost:7071 (par défaut). Le service expose /api/sessions et /api/sessions/sync.",
+    syncApiKeyLabel: 'Clé API (optionnel)',
+    syncApiKeyHelp: 'Renseignez cette clé uniquement si le backend exige le header x-api-key.',
     syncNow: 'Synchroniser maintenant',
     syncInProgress: 'Synchronisation…',
     syncLastAt: 'Dernière synchro',
@@ -875,9 +879,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     planDuplicateHelp: 'Choose target days to copy this session.',
     planDuplicateApply: 'Duplicate',
     syncPageTitle: 'Sync',
-    syncPageSubtitle: 'Back up and merge your history with the Node.js / MongoDB backend',
+    syncPageSubtitle: 'Back up and merge your history with the Azure Functions / MongoDB backend',
     syncBaseUrlLabel: 'Backend URL',
-    syncBaseUrlHelp: 'e.g. http://localhost:3001 (default). The service exposes /api/sessions and /api/sessions/sync.',
+    syncBaseUrlHelp: 'e.g. http://localhost:7071 (default). The service exposes /api/sessions and /api/sessions/sync.',
+    syncApiKeyLabel: 'API key (optional)',
+    syncApiKeyHelp: 'Set this only if the backend requires the x-api-key header.',
     syncNow: 'Sync now',
     syncInProgress: 'Syncing\u2026',
     syncLastAt: 'Last sync',

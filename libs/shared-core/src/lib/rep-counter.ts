@@ -1,8 +1,13 @@
-import { Injectable } from '@angular/core';
-import { ActiveSide } from '../../../shared/domain/active-side';
-import { CameraView, DEFAULT_CAMERA_VIEW } from '../../../shared/domain/camera-view';
-import { ExerciseType } from '../../../shared/domain/exercise-type';
+import { ActiveSide, CameraView, DEFAULT_CAMERA_VIEW, ExerciseType } from './shared-core.models';
+import { HalfSnatchPhaseUpdate, HalfSnatchRepMachine } from './half-snatch-rep-machine';
 import { PoseKeypoint } from './keypoint';
+import {
+  activeWrist,
+  computeElbowAngleDeg,
+  computeHipKneeGap,
+  computeSternumAndChin,
+  isWristTouchingTorso,
+} from './pose-metrics';
 import {
   BACKSWING_THRESHOLD,
   CHIN_FALLBACK,
@@ -26,7 +31,6 @@ import {
   SQUAT_TOP_GAP,
   STERNUM_FALLBACK,
   SWING_TOP_THRESHOLD,
-  SWING_TORSO_CONTACT_RATIO,
 } from './rep-phase';
 
 /**
@@ -41,7 +45,6 @@ import {
  *     3. the wrist then descends below the chin line.
  *   Any cycle that doesn't meet all three counts as FAILED.
  */
-@Injectable({ providedIn: 'root' })
 export class RepCounter {
   private repCount = 0;
   private failedCount = 0;
@@ -65,6 +68,7 @@ export class RepCounter {
   private exerciseType: ExerciseType = 'half-snatch';
   private cameraView: CameraView = DEFAULT_CAMERA_VIEW;
   private armTouchedTorso = false;
+  private readonly halfSnatchRepMachine = new HalfSnatchRepMachine();
 
   reset(): void {
     this.repCount = 0;
@@ -80,6 +84,7 @@ export class RepCounter {
     this.lastWristName = null;
     this.currentElbowAngleDeg = null;
     this.armTouchedTorso = false;
+    this.halfSnatchRepMachine.reset();
   }
 
   setSide(s: ActiveSide): void {
@@ -149,12 +154,16 @@ export class RepCounter {
   }
 
   processKeypoints(keypoints: PoseKeypoint[]): { count: number; failed: number; phase: RepPhase } {
-    const wrist = this.activeWrist(keypoints);
+    const wrist = activeWrist(keypoints, this.side, this.attemptInProgress, this.lockedWristName);
     if (!wrist) return { count: this.repCount, failed: this.failedCount, phase: this.phase };
     this.lastWristName = wrist.name ?? this.lastWristName;
 
-    this.updateSternum(keypoints);
+    const sternumAndChin = computeSternumAndChin(keypoints, this.frameHeight, this.sternumNormY, this.chinNormY);
+    this.sternumNormY = sternumAndChin.sternumNormY;
+    this.chinNormY = sternumAndChin.chinNormY;
     const normY = wrist.y / this.frameHeight;
+    const elbowAngleDeg = computeElbowAngleDeg(keypoints, wrist.name ?? null, this.currentElbowAngleDeg);
+    this.currentElbowAngleDeg = elbowAngleDeg;
     const wasInProgress = this.attemptInProgress;
     if (this.exerciseType === 'swing') {
       this.updateSwingPhase(normY, wrist, keypoints);
@@ -172,6 +181,16 @@ export class RepCounter {
       this.updatePushupPhase(keypoints);
     } else if (this.exerciseType === 'deadlift' || this.exerciseType === 'rdl') {
       this.updateLiftPhase(normY);
+    } else if (this.exerciseType === 'half-snatch') {
+      this.applyHalfSnatchPhaseUpdate(this.halfSnatchRepMachine.updatePhase({
+        phase: this.phase,
+        attemptInProgress: this.attemptInProgress,
+        normY,
+        elbowAngleDeg,
+        elbowAngleMin: this.elbowAngleMin,
+        cameraView: this.cameraView,
+        overheadThreshold: this.overheadThreshold(),
+      }));
     } else {
       this.updatePhase(normY);
     }
@@ -181,8 +200,18 @@ export class RepCounter {
     if (!this.attemptInProgress) {
       this.lockedWristName = null;
     }
-    this.currentElbowAngleDeg = this.computeElbowAngleDeg(keypoints, wrist.name ?? null);
     this.updateElbowExtensionHold();
+    if (this.exerciseType === 'half-snatch' && this.halfSnatchRepMachine.shouldCompleteOverheadHold({
+      phase: this.phase,
+      attemptInProgress: this.attemptInProgress,
+      reachedOverhead: this.reachedOverhead,
+      requireElbowHold: this.requireElbowHold,
+      cameraView: this.cameraView,
+      elbowExtendedHeldMs: this.elbowExtendedHeldMs,
+      elbowHoldMs: this.elbowHoldMs,
+    })) {
+      this.completeAttempt();
+    }
     return { count: this.repCount, failed: this.failedCount, phase: this.phase };
   }
 
@@ -191,67 +220,10 @@ export class RepCounter {
     return this.currentElbowAngleDeg;
   }
 
-  private computeElbowAngleDeg(keypoints: PoseKeypoint[], wristName: string | null): number | null {
-    const side: 'left' | 'right' | null =
-      wristName === 'left_wrist' ? 'left' :
-      wristName === 'right_wrist' ? 'right' :
-      null;
-    if (!side) return this.currentElbowAngleDeg;
-    const shoulder = keypoints.find(k => k.name === `${side}_shoulder`);
-    const elbow = keypoints.find(k => k.name === `${side}_elbow`);
-    const wrist = keypoints.find(k => k.name === `${side}_wrist`);
-    if (!shoulder || !elbow || !wrist) return this.currentElbowAngleDeg;
-    if ((shoulder.score ?? 0) < SCORE_THRESHOLD) return this.currentElbowAngleDeg;
-    if ((elbow.score ?? 0) < SCORE_THRESHOLD) return this.currentElbowAngleDeg;
-    if ((wrist.score ?? 0) < SCORE_THRESHOLD) return this.currentElbowAngleDeg;
-    const v1x = shoulder.x - elbow.x;
-    const v1y = shoulder.y - elbow.y;
-    const v2x = wrist.x - elbow.x;
-    const v2y = wrist.y - elbow.y;
-    const m1 = Math.hypot(v1x, v1y);
-    const m2 = Math.hypot(v2x, v2y);
-    if (m1 === 0 || m2 === 0) return this.currentElbowAngleDeg;
-    const cos = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
-    return (Math.acos(cos) * 180) / Math.PI;
-  }
-
   activeWristName(side: ActiveSide): string[] {
     if (side === 'left') return ['left_wrist'];
     if (side === 'right') return ['right_wrist'];
     return ['left_wrist', 'right_wrist'];
-  }
-
-  private updateSternum(keypoints: PoseKeypoint[]): void {
-    const ls = keypoints.find(k => k.name === 'left_shoulder');
-    const rs = keypoints.find(k => k.name === 'right_shoulder');
-    const nose = keypoints.find(k => k.name === 'nose');
-    const lsOk = ls && (ls.score ?? 0) >= SCORE_THRESHOLD;
-    const rsOk = rs && (rs.score ?? 0) >= SCORE_THRESHOLD;
-    if (lsOk && rsOk) {
-      const shoulderY = ((ls!.y + rs!.y) / 2) / this.frameHeight;
-      this.sternumNormY = shoulderY;
-      if (nose && (nose.score ?? 0) >= SCORE_THRESHOLD) {
-        const noseY = nose.y / this.frameHeight;
-        // chin sits roughly 60% of the way from the nose down to the shoulder line
-        this.chinNormY = noseY + (shoulderY - noseY) * 0.6;
-      } else {
-        this.chinNormY = Math.max(0, shoulderY - 0.05);
-      }
-    }
-  }
-
-  private activeWrist(keypoints: PoseKeypoint[]): PoseKeypoint | null {
-    const lw = keypoints.find(k => k.name === 'left_wrist');
-    const rw = keypoints.find(k => k.name === 'right_wrist');
-    if (this.attemptInProgress && this.lockedWristName) {
-      const locked = keypoints.find(k => k.name === this.lockedWristName);
-      if (locked && (locked.score ?? 0) >= SCORE_THRESHOLD) return locked;
-    }
-    const candidates: PoseKeypoint[] = [];
-    if ((this.side === 'left' || this.side === 'auto') && lw && (lw.score ?? 0) >= SCORE_THRESHOLD) candidates.push(lw);
-    if ((this.side === 'right' || this.side === 'auto') && rw && (rw.score ?? 0) >= SCORE_THRESHOLD) candidates.push(rw);
-    if (candidates.length === 0) return null;
-    return candidates.reduce((best, c) => (c.y < best.y ? c : best));
   }
 
   private updatePhase(normY: number): void {
@@ -263,9 +235,14 @@ export class RepCounter {
           this.startAttempt();
           this.enterOverhead();
         } else if (normY <= BACKSWING_THRESHOLD) {
-          this.startAttempt();
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'drive';
         } else {
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'backswing';
         }
         break;
@@ -308,6 +285,19 @@ export class RepCounter {
     }
   }
 
+  private applyHalfSnatchPhaseUpdate(update: HalfSnatchPhaseUpdate): void {
+    if (update.startAttempt) {
+      this.startAttempt();
+    }
+    if (update.enterOverhead) {
+      this.enterOverhead();
+    } else if (update.completeAttempt) {
+      this.completeAttempt();
+    } else if (update.phase) {
+      this.phase = update.phase;
+    }
+  }
+
   /**
    * Phase machine for the kettlebell swing.
    *   bottom (backswing) → drive → top-of-swing → descent → bottom
@@ -321,7 +311,7 @@ export class RepCounter {
     // Sample torso contact every frame the attempt is in progress, irrespective
     // of the current phase, so a wrist that brushes the body during the
     // descent is captured even when the phase transitions in the same tick.
-    if (this.attemptInProgress && this.isWristTouchingTorso(wrist, keypoints)) {
+    if (this.attemptInProgress && isWristTouchingTorso(wrist, keypoints)) {
       this.armTouchedTorso = true;
     }
 
@@ -332,9 +322,14 @@ export class RepCounter {
           this.startAttempt();
           this.enterSwingTop();
         } else if (normY <= BACKSWING_THRESHOLD) {
-          this.startAttempt();
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'drive';
         } else {
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'backswing';
         }
         break;
@@ -390,9 +385,14 @@ export class RepCounter {
           this.startAttempt();
           this.enterCleanRack();
         } else if (normY <= BACKSWING_THRESHOLD) {
-          this.startAttempt();
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'drive';
         } else {
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'backswing';
         }
         break;
@@ -447,6 +447,7 @@ export class RepCounter {
   private updatePressPhase(normY: number): void {
     const top = this.overheadThreshold();
     const bottom = this.pressRackThreshold();
+    const returnThreshold = Math.max(0.2, bottom - 0.03);
     switch (this.phase) {
       case 'waiting':
       case 'backswing':
@@ -465,7 +466,7 @@ export class RepCounter {
       case 'drive':
         if (normY <= top) {
           this.enterOverhead();
-        } else if (normY > bottom) {
+        } else if (normY >= returnThreshold) {
           // dropped back to rack without reaching overhead → failed
           this.completeAttempt();
         }
@@ -479,7 +480,7 @@ export class RepCounter {
             this.accumulateOverheadHold();
             this.overheadStartMs = null;
           }
-          if (normY > bottom) {
+          if (normY >= returnThreshold) {
             // returned to rack → close the rep
             this.completeAttempt();
           } else {
@@ -491,7 +492,7 @@ export class RepCounter {
       case 'descent':
         if (normY <= top) {
           this.enterOverhead();
-        } else if (normY > bottom) {
+        } else if (normY >= returnThreshold) {
           this.completeAttempt();
         }
         break;
@@ -527,9 +528,14 @@ export class RepCounter {
           this.startAttempt();
           this.enterPullupTop();
         } else if (gap < PULLUP_BOTTOM_GAP) {
-          this.startAttempt();
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'drive';
         } else {
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'backswing';
         }
         break;
@@ -580,7 +586,7 @@ export class RepCounter {
    * back up.
    */
   private updateSquatPhase(keypoints: PoseKeypoint[]): void {
-    const gap = this.computeHipKneeGap(keypoints);
+    const gap = computeHipKneeGap(keypoints, this.frameHeight);
     if (gap === null) return;
     this.runGapPhase(gap, SQUAT_TOP_GAP, SQUAT_DEPTH_GAP);
   }
@@ -656,22 +662,9 @@ export class RepCounter {
    * low (the back knee may reach the floor while the hips stay higher).
    */
   private updateLungePhase(keypoints: PoseKeypoint[]): void {
-    const gap = this.computeHipKneeGap(keypoints);
+    const gap = computeHipKneeGap(keypoints, this.frameHeight);
     if (gap === null) return;
     this.runGapPhase(gap, LUNGE_TOP_GAP, LUNGE_DEPTH_GAP);
-  }
-
-  private computeHipKneeGap(keypoints: PoseKeypoint[]): number | null {
-    const lh = keypoints.find(k => k.name === 'left_hip');
-    const rh = keypoints.find(k => k.name === 'right_hip');
-    const lk = keypoints.find(k => k.name === 'left_knee');
-    const rk = keypoints.find(k => k.name === 'right_knee');
-    const hips = [lh, rh].filter(k => k && (k.score ?? 0) >= SCORE_THRESHOLD) as PoseKeypoint[];
-    const knees = [lk, rk].filter(k => k && (k.score ?? 0) >= SCORE_THRESHOLD) as PoseKeypoint[];
-    if (hips.length === 0 || knees.length === 0) return null;
-    const hipY = hips.reduce((s, k) => s + k.y, 0) / hips.length / this.frameHeight;
-    const kneeY = knees.reduce((s, k) => s + k.y, 0) / knees.length / this.frameHeight;
-    return hipY - kneeY;
   }
 
   /**
@@ -679,6 +672,7 @@ export class RepCounter {
    * Bottom = gap >= depthGap (hips dropped). Top = gap <= topGap (standing).
    */
   private runGapPhase(gap: number, topGap: number, depthGap: number): void {
+    const completionTolerance = this.exerciseType === 'lunges' ? 0 : 0.02;
     switch (this.phase) {
       case 'waiting':
       case 'backswing':
@@ -686,9 +680,14 @@ export class RepCounter {
           this.startAttempt();
           this.enterSquatBottom();
         } else if (gap > topGap) {
-          this.startAttempt();
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'drive';
         } else {
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'backswing';
         }
         break;
@@ -696,7 +695,7 @@ export class RepCounter {
       case 'drive':
         if (gap >= depthGap) {
           this.enterSquatBottom();
-        } else if (gap <= topGap) {
+        } else if (gap <= topGap + completionTolerance) {
           this.completeAttempt();
         }
         break;
@@ -704,7 +703,7 @@ export class RepCounter {
       case 'overhead':
         if (gap < depthGap) {
           this.phase = 'descent';
-          if (gap <= topGap) {
+          if (gap <= topGap + completionTolerance) {
             this.completeAttempt();
           }
         }
@@ -733,8 +732,8 @@ export class RepCounter {
    */
   private updatePushupPhase(keypoints: PoseKeypoint[]): void {
     const angle =
-      this.computeElbowAngleDeg(keypoints, 'right_wrist') ??
-      this.computeElbowAngleDeg(keypoints, 'left_wrist');
+      computeElbowAngleDeg(keypoints, 'right_wrist', this.currentElbowAngleDeg) ??
+      computeElbowAngleDeg(keypoints, 'left_wrist', this.currentElbowAngleDeg);
     if (angle === null) return;
 
     switch (this.phase) {
@@ -745,9 +744,14 @@ export class RepCounter {
           this.startAttempt();
           this.enterPushupBottom();
         } else if (angle >= PUSHUP_TOP_ANGLE) {
-          this.startAttempt();
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'drive';
         } else {
+          if (!this.attemptInProgress) {
+            this.startAttempt();
+          }
           this.phase = 'backswing';
         }
         break;
@@ -756,6 +760,8 @@ export class RepCounter {
         // descending toward the floor
         if (angle <= PUSHUP_BOTTOM_ANGLE) {
           this.enterPushupBottom();
+        } else if (angle >= PUSHUP_TOP_ANGLE) {
+          this.completeAttempt();
         }
         break;
 
@@ -785,37 +791,6 @@ export class RepCounter {
     this.reachedOverhead = true;
   }
 
-  /**
-   * Returns true when the active wrist sits within the torso "envelope" — i.e.
-   * it is vertically between the shoulder and hip lines, and horizontally
-   * within `SWING_TORSO_CONTACT_RATIO * shoulderSeparation` of the body
-   * midline. Falls back to a fixed band when shoulders/hips aren't visible.
-   */
-  private isWristTouchingTorso(wrist: PoseKeypoint, keypoints: PoseKeypoint[]): boolean {
-    const ls = keypoints.find(k => k.name === 'left_shoulder');
-    const rs = keypoints.find(k => k.name === 'right_shoulder');
-    const lh = keypoints.find(k => k.name === 'left_hip');
-    const rh = keypoints.find(k => k.name === 'right_hip');
-    const lsOk = ls && (ls.score ?? 0) >= SCORE_THRESHOLD;
-    const rsOk = rs && (rs.score ?? 0) >= SCORE_THRESHOLD;
-    if (!lsOk || !rsOk) return false;
-    const shoulderMidX = (ls!.x + rs!.x) / 2;
-    const shoulderMidY = (ls!.y + rs!.y) / 2;
-    const shoulderSep = Math.abs(ls!.x - rs!.x);
-    if (shoulderSep <= 0) return false;
-
-    const lhOk = lh && (lh.score ?? 0) >= SCORE_THRESHOLD;
-    const rhOk = rh && (rh.score ?? 0) >= SCORE_THRESHOLD;
-    const hipY = lhOk && rhOk ? (lh!.y + rh!.y) / 2 : shoulderMidY + shoulderSep;
-
-    // Vertical band: between the shoulder line and slightly past the hip line.
-    if (wrist.y < shoulderMidY - shoulderSep * 0.1) return false;
-    if (wrist.y > hipY + shoulderSep * 0.2) return false;
-
-    const horizontalDist = Math.abs(wrist.x - shoulderMidX);
-    return horizontalDist <= shoulderSep * SWING_TORSO_CONTACT_RATIO;
-  }
-
   private startAttempt(): void {
     if (!this.attemptInProgress) {
       this.attemptInProgress = true;
@@ -824,6 +799,7 @@ export class RepCounter {
       this.overheadStartMs = null;
       this.elbowExtendedHeldMs = 0;
       this.elbowExtendedStartMs = null;
+      this.halfSnatchRepMachine.startAttempt();
     }
   }
 
@@ -854,7 +830,8 @@ export class RepCounter {
     const angle = this.currentElbowAngleDeg;
     const now = Date.now();
     const extended = angle !== null && angle >= this.elbowAngleMin;
-    if (extended) {
+    const shouldTrackHold = this.exerciseType === 'half-snatch' ? this.phase === 'overhead' : true;
+    if (shouldTrackHold && extended) {
       if (this.elbowExtendedStartMs === null) {
         this.elbowExtendedStartMs = now;
       } else {
@@ -867,8 +844,9 @@ export class RepCounter {
     }
   }
 
+
   private completeAttempt(): void {
-    if (this.phase === 'overhead') {
+    if (this.overheadStartMs !== null) {
       this.accumulateOverheadHold();
     }
     if (this.elbowExtendedStartMs !== null) {
@@ -882,8 +860,9 @@ export class RepCounter {
       // because the upper arm foreshortens toward the camera. We fall back
       // to the simpler "reached overhead and came back down" rule.
       const requireHold = this.requireElbowHold && this.cameraView !== 'profile';
+      const halfSnatchHoldMs = Math.min(this.elbowHoldMs, 400);
       const halfSnatchValid = requireHold
-        ? this.reachedOverhead && this.elbowExtendedHeldMs >= this.elbowHoldMs
+        ? this.reachedOverhead && this.elbowExtendedHeldMs >= halfSnatchHoldMs
         : this.cameraView === 'profile'
           ? this.reachedOverhead
           : this.reachedOverhead && armExtendedAtEnd;

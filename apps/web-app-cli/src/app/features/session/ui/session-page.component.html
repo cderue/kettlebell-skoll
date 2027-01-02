@@ -161,7 +161,7 @@
             </div>
           </div>
 
-          <div class="setup-layout grid gap-5 lg:grid-cols-[1.35fr_0.9fr] pt-5 flex-1 min-h-0 overflow-hidden">
+          <div class="setup-layout pt-5 flex-1 min-h-0 overflow-hidden">
             <div class="space-y-5">
               <section class="setup-section card bg-base-100 border border-base-300 p-4 sm:p-5">
                 <div class="flex items-center justify-between gap-3 mb-4">
@@ -225,21 +225,42 @@
                     <div class="grid gap-4 sm:grid-cols-3">
                       <label class="setup-field">
                         <span>{{ t().duration }} ({{ t().sessionFormatMinutesUnit }})</span>
-                        <input type="number" min="1" max="180" step="1" class="input input-bordered w-full"
-                          [value]="session.emomMinutes()"
-                          (change)="session.setEmomMinutes($any($event.target).value)" />
+                        <div class="pt-1">
+                          <input type="range" min="1" max="60" step="1" class="range range-primary w-full"
+                            [value]="session.emomMinutes()"
+                            (input)="session.setEmomMinutes(+$any($event.target).value)" />
+                          <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                            <span>1 min</span>
+                            <span class="font-extrabold text-base-content tabular-nums">{{ session.emomMinutes() }} min</span>
+                            <span>60 min</span>
+                          </div>
+                        </div>
                       </label>
                       <label class="setup-field">
                         <span>{{ t().sessionFormatWorkLabel }} ({{ t().sessionFormatSecondsUnit }})</span>
-                        <input type="number" min="1" max="59" step="1" class="input input-bordered w-full"
-                          [value]="session.emomWorkSeconds()"
-                          (change)="session.setEmomWorkSeconds($any($event.target).value)" />
+                        <div class="pt-1">
+                          <input type="range" min="1" max="59" step="1" class="range range-primary w-full"
+                            [value]="session.emomWorkSeconds()"
+                            (input)="session.setEmomWorkSeconds(+$any($event.target).value)" />
+                          <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                            <span>1 s</span>
+                            <span class="font-extrabold text-base-content tabular-nums">{{ session.emomWorkSeconds() }} s</span>
+                            <span>59 s</span>
+                          </div>
+                        </div>
                       </label>
                       <label class="setup-field">
                         <span>{{ t().goal }}</span>
-                        <input type="number" min="1" max="1000" step="1" class="input input-bordered w-full"
-                          [value]="session.goal()"
-                          (change)="session.setGoal($any($event.target).value)" />
+                        <div class="pt-1">
+                          <input type="range" min="1" max="1000" step="1" class="range range-primary w-full"
+                            [value]="session.goal()"
+                            (input)="session.setGoal(+$any($event.target).value)" />
+                          <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                            <span>1</span>
+                            <span class="font-extrabold text-base-content tabular-nums">{{ session.goal() }} reps</span>
+                            <span>1000</span>
+                          </div>
+                        </div>
                       </label>
                     </div>
                   }
@@ -270,97 +291,181 @@
                     <div class="grid gap-4 sm:grid-cols-3">
                       <label class="setup-field">
                         <span>{{ t().sessionFormatRoundsLabel }}</span>
-                        <input type="number" min="1" max="60" step="1" class="input input-bordered w-full"
-                          [value]="session.tabataRounds()"
-                          (change)="session.setTabataRounds($any($event.target).value)" />
+                        <div class="pt-1">
+                          <input type="range" min="1" max="60" step="1" class="range range-primary w-full"
+                            [value]="session.tabataRounds()"
+                            (input)="session.setTabataRounds($any($event.target).value)" />
+                          <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                            <span>1</span>
+                            <span class="font-extrabold text-base-content tabular-nums">{{ session.tabataRounds() }}</span>
+                            <span>60</span>
+                          </div>
+                        </div>
                       </label>
                       <label class="setup-field">
                         <span>{{ t().sessionFormatWorkLabel }} ({{ t().sessionFormatSecondsUnit }})</span>
-                        <input type="number" min="1" max="60" step="1" class="input input-bordered w-full"
-                          [value]="session.tabataWorkSeconds()"
-                          (change)="session.setTabataWorkSeconds($any($event.target).value)" />
+                        <div class="pt-1">
+                          <input type="range" min="1" max="60" step="1" class="range range-primary w-full"
+                            [value]="session.tabataWorkSeconds()"
+                            (input)="session.setTabataWorkSeconds($any($event.target).value)" />
+                          <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                            <span>1</span>
+                            <span class="font-extrabold text-base-content tabular-nums">{{ session.tabataWorkSeconds() }} s</span>
+                            <span>60</span>
+                          </div>
+                        </div>
                       </label>
                       <label class="setup-field">
                         <span>{{ t().sessionFormatRestLabel }} ({{ t().sessionFormatSecondsUnit }})</span>
-                        <input type="number" min="0" max="60" step="1" class="input input-bordered w-full"
-                          [value]="session.tabataRestSeconds()"
-                          (change)="session.setTabataRestSeconds($any($event.target).value)" />
+                        <div class="pt-1">
+                          <input type="range" min="0" max="60" step="1" class="range range-primary w-full"
+                            [value]="session.tabataRestSeconds()"
+                            (input)="session.setTabataRestSeconds($any($event.target).value)" />
+                          <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                            <span>0</span>
+                            <span class="font-extrabold text-base-content tabular-nums">{{ session.tabataRestSeconds() }} s</span>
+                            <span>60</span>
+                          </div>
+                        </div>
                       </label>
                     </div>
                   }
                 }
               </section>
-            </div>
 
-            <div class="space-y-5">
+              <div class="divider my-0"></div>
+
               <section class="setup-section card bg-base-100 border border-base-300 p-4 sm:p-5">
                 <div class="setup-section__eyebrow text-[10px] font-extrabold uppercase tracking-[0.3em]">{{ t().sessionSetupSummaryLabel }}</div>
-                <div class="setup-summary-grid mt-4 grid grid-cols-2 gap-3 text-xs">
-                  <div class="setup-summary-item">
-                    <span>{{ t().exerciseSelectLabel }}</span>
-                    <strong>{{ t().exercises[session.exerciseType()] }}</strong>
-                  </div>
-                  <div class="setup-summary-item">
-                    <span>{{ t().activeArm }}</span>
-                    <div class="join w-full mt-1">
-                      <button type="button"
-                        class="btn btn-sm join-item flex-1"
-                        [ngClass]="session.activeSide() === 'left' ? 'btn-primary' : 'btn-ghost'"
-                        (click)="session.selectSide('left')">
-                        {{ t().left }}
-                      </button>
-                      <button type="button"
-                        class="btn btn-sm join-item flex-1"
-                        [ngClass]="session.activeSide() === 'auto' ? 'btn-primary' : 'btn-ghost'"
-                        (click)="session.selectSide('auto')">
-                        {{ t().auto }}
-                      </button>
-                      <button type="button"
-                        class="btn btn-sm join-item flex-1"
-                        [ngClass]="session.activeSide() === 'right' ? 'btn-primary' : 'btn-ghost'"
-                        (click)="session.selectSide('right')">
-                        {{ t().right }}
-                      </button>
-                    </div>
-                  </div>
-                  <div class="setup-summary-item col-span-2">
-                    <span>{{ t().kettlebellCountLabel }}</span>
-                    <div class="join w-full mt-1">
-                      <button type="button"
-                        class="btn btn-sm join-item flex-1"
-                        [ngClass]="session.kettlebellCount() === 1 ? 'btn-primary' : 'btn-ghost'"
-                        (click)="session.setKettlebellCount(1)">
-                        1 KB
-                      </button>
-                      <button type="button"
-                        class="btn btn-sm join-item flex-1"
-                        [ngClass]="session.kettlebellCount() === 2 ? 'btn-primary' : 'btn-ghost'"
-                        (click)="session.setKettlebellCount(2)">
-                        2 KB
-                      </button>
-                    </div>
-                  </div>
-                  <label class="setup-summary-item col-span-2">
-                    <span>{{ t().kettlebellWeight }}</span>
-                    <div class="pt-2">
-                      <input type="range" min="2" max="48" step="1" class="range range-primary w-full"
-                        [value]="session.kettlebellKg()"
-                        (input)="session.setKettlebellKg($any($event.target).value)" />
-                      <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
-                        <span>2 kg</span>
-                        <span class="font-extrabold text-base-content tabular-nums">{{ session.kettlebellKg() }} kg</span>
-                        <span>48 kg</span>
+                <div role="tablist" class="setup-tabs mt-3 tabs tabs-border w-full">
+                  <a role="tab"
+                    class="tab"
+                    [ngClass]="setupTab() === 'exercise' ? 'tab-active' : ''"
+                    [attr.aria-selected]="setupTab() === 'exercise'"
+                    (click)="setupTab.set('exercise')">
+                    {{ t().exerciseSelectLabel }}
+                  </a>
+                  <a role="tab"
+                    class="tab"
+                    [ngClass]="setupTab() === 'equipment' ? 'tab-active' : ''"
+                    [attr.aria-selected]="setupTab() === 'equipment'"
+                    (click)="setupTab.set('equipment')">
+                    {{ t().kettlebellWeight }}
+                  </a>
+                  <a role="tab"
+                    class="tab"
+                    [ngClass]="setupTab() === 'camera' ? 'tab-active' : ''"
+                    [attr.aria-selected]="setupTab() === 'camera'"
+                    (click)="setupTab.set('camera')">
+                    {{ t().cameraViewLabel }}
+                  </a>
+                </div>
+
+                <div class="setup-summary-layout mt-4 text-xs">
+                  @switch (setupTab()) {
+                    @case ('exercise') {
+                      <div class="setup-summary-group">
+                        <div class="setup-summary-grid grid grid-cols-2 gap-3">
+                          <div class="setup-summary-item">
+                            <span>{{ t().exerciseSelectLabel }}</span>
+                            <strong>{{ t().exercises[session.exerciseType()] }}</strong>
+                          </div>
+                          <div class="setup-summary-item">
+                            <span>{{ t().activeArm }}</span>
+                            <div class="join w-full mt-1">
+                              <button type="button"
+                                class="btn btn-sm join-item flex-1"
+                                [ngClass]="session.activeSide() === 'left' ? 'btn-primary' : 'btn-ghost'"
+                                (click)="session.selectSide('left')">
+                                {{ t().left }}
+                              </button>
+                              <button type="button"
+                                class="btn btn-sm join-item flex-1"
+                                [ngClass]="session.activeSide() === 'auto' ? 'btn-primary' : 'btn-ghost'"
+                                (click)="session.selectSide('auto')">
+                                {{ t().auto }}
+                              </button>
+                              <button type="button"
+                                class="btn btn-sm join-item flex-1"
+                                [ngClass]="session.activeSide() === 'right' ? 'btn-primary' : 'btn-ghost'"
+                                (click)="session.selectSide('right')">
+                                {{ t().right }}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </label>
-                  <div class="setup-summary-item col-span-2">
-                    <span>{{ t().cameraViewLabel }}</span>
-                    <strong>{{ t().cameraViews[session.cameraView()] }}</strong>
-                  </div>
-                  <div class="setup-summary-item col-span-2">
-                    <span>Rec</span>
-                    <strong>{{ settings.recordingsEnabled() ? t().recordingsToggleOn : t().recordingsToggleOff }}</strong>
-                  </div>
+                    }
+                    @case ('equipment') {
+                      <div class="setup-summary-group">
+                        <div class="setup-summary-grid grid grid-cols-2 gap-3">
+                          <div class="setup-summary-item col-span-2">
+                            <span>{{ t().kettlebellCountLabel }}</span>
+                            <div class="join w-full mt-1">
+                              <button type="button"
+                                class="btn btn-sm join-item flex-1"
+                                [ngClass]="session.kettlebellCount() === 1 ? 'btn-primary' : 'btn-ghost'"
+                                (click)="session.setKettlebellCount(1)">
+                                1 KB
+                              </button>
+                              <button type="button"
+                                class="btn btn-sm join-item flex-1"
+                                [ngClass]="session.kettlebellCount() === 2 ? 'btn-primary' : 'btn-ghost'"
+                                (click)="session.setKettlebellCount(2)">
+                                2 KB
+                              </button>
+                            </div>
+                          </div>
+                          <label class="setup-summary-item col-span-2">
+                            <span>{{ t().kettlebellWeight }}</span>
+                            <div class="pt-2">
+                              <input type="range" min="2" max="48" step="1" class="range range-primary w-full"
+                                [value]="session.kettlebellKg()"
+                                (input)="session.setKettlebellKg($any($event.target).value)" />
+                              <div class="mt-2 flex items-center justify-between text-[11px] font-mono text-base-content/70">
+                                <span>2 kg</span>
+                                <span class="font-extrabold text-base-content tabular-nums">{{ session.kettlebellKg() }} kg</span>
+                                <span>48 kg</span>
+                              </div>
+                            </div>
+                          </label>
+                        </div>
+                      </div>
+                    }
+                    @case ('camera') {
+                      <div class="setup-summary-group">
+                        <div class="setup-summary-grid grid grid-cols-2 gap-3">
+                          <div class="setup-summary-item col-span-2">
+                            <div class="flex items-center justify-between gap-3">
+                              <span>{{ t().cameraViewLabel }}</span>
+                              <div class="join">
+                                <button type="button"
+                                  class="btn btn-xs join-item"
+                                  [ngClass]="settings.cameraView() === 'front' ? 'btn-primary' : 'btn-ghost'"
+                                  (click)="settings.setCameraView('front')">{{ t().cameraViews.front }}</button>
+                                <button type="button"
+                                  class="btn btn-xs join-item"
+                                  [ngClass]="settings.cameraView() === 'profile' ? 'btn-primary' : 'btn-ghost'"
+                                  (click)="settings.setCameraView('profile')">{{ t().cameraViews.profile }}</button>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="setup-summary-item col-span-2">
+                            <div class="flex items-center justify-between gap-3">
+                              <span>Rec</span>
+                              <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox"
+                                  class="toggle toggle-primary toggle-sm"
+                                  [checked]="settings.recordingsEnabled()"
+                                  (change)="toggleRecordings()" />
+                                <span>{{ settings.recordingsEnabled() ? t().recordingsToggleOn : t().recordingsToggleOff }}</span>
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  }
                 </div>
               </section>
             </div>

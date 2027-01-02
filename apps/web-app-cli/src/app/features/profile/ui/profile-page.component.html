@@ -115,6 +115,42 @@
 
     <div class="card bg-base-100 border border-base-300 rounded-box p-6 lg:col-span-2">
       <h3 class="font-display text-base font-extrabold text-base-content m-0 flex items-center gap-2">
+        <i class="fa-solid fa-video text-brand-600"></i>{{ t().cameraViewLabel }}
+      </h3>
+      <p class="text-xs text-base-content/70 mt-1 mb-4">{{ t().cameraViewHelp }}</p>
+
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-base-300 bg-base-200/50 p-4">
+        <div>
+          <p class="text-sm font-bold text-base-content">{{ t().cameraViewLabel }}</p>
+          <p class="text-xs text-base-content/70">{{ settings.cameraView() === 'front' ? t().cameraViews.front : t().cameraViews.profile }}</p>
+        </div>
+        <div class="join bg-base-100 border border-base-300 rounded-box p-1" role="group" [attr.aria-label]="t().cameraViewLabel">
+          <button type="button"
+            class="btn btn-sm join-item"
+            [ngClass]="settings.cameraView() === 'front' ? 'btn-primary' : 'btn-ghost'"
+            (click)="settings.setCameraView('front')">{{ t().cameraViews.front }}</button>
+          <button type="button"
+            class="btn btn-sm join-item"
+            [ngClass]="settings.cameraView() === 'profile' ? 'btn-primary' : 'btn-ghost'"
+            (click)="settings.setCameraView('profile')">{{ t().cameraViews.profile }}</button>
+        </div>
+      </div>
+
+      <div class="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-base-300 bg-base-200/50 p-4">
+        <div>
+          <p class="text-sm font-bold text-base-content">{{ settings.recordingsEnabled() ? t().recordingsToggleOn : t().recordingsToggleOff }}</p>
+          <p class="text-xs text-base-content/70">{{ settings.recordingsEnabled() ? t().recordingsToggleOnHint : t().recordingsToggleOffHint }}</p>
+        </div>
+        <input type="checkbox"
+          class="toggle toggle-primary"
+          [checked]="settings.recordingsEnabled()"
+          [attr.aria-label]="settings.recordingsEnabled() ? t().recordingsToggleOn : t().recordingsToggleOff"
+          (change)="settings.toggleRecordingsEnabled()" />
+      </div>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 rounded-box p-6 lg:col-span-2">
+      <h3 class="font-display text-base font-extrabold text-base-content m-0 flex items-center gap-2">
         <i class="fa-solid fa-bullseye text-brand-600"></i>{{ t().profileSectionGoals }}
       </h3>
       <p class="text-xs text-base-content/70 mt-1 mb-4">{{ t().profileSectionGoalsHelp }}</p>

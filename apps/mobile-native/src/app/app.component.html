@@ -1,3 +1,32 @@
-<GridLayout rows="*">
-  <page-router-outlet actionBarVisibility="never"></page-router-outlet>
+<GridLayout rows="56,*,68" class="app-shell">
+  <GridLayout row="0" columns="auto,*,auto,auto" class="app-bar">
+    <Label col="0" class="brand-mark" text="K"></Label>
+    <StackLayout col="1" class="app-heading" verticalAlignment="center">
+      <Label class="brand-name" text="KIMERA TRAINING"></Label>
+      <Label class="page-title" [text]="pageTitle()"></Label>
+    </StackLayout>
+    <Button col="2" class="app-bar-action" text="PROFILE" (tap)="navigate('/profile')"></Button>
+    <Button col="3" class="app-bar-action" text="SETTINGS" (tap)="navigate('/settings')"></Button>
+  </GridLayout>
+
+  <page-router-outlet row="1" actionBarVisibility="never"></page-router-outlet>
+
+  <GridLayout row="2" columns="*,*,*,*" class="bottom-bar">
+    <StackLayout col="0" class="nav-item" [class.active]="currentPath() === '/'" (tap)="navigate('/')" accessible="true" accessibilityRole="button" accessibilityLabel="Home">
+      <Label class="nav-symbol" text="&#x2302;"></Label>
+      <Label class="nav-label" text="HOME"></Label>
+    </StackLayout>
+    <StackLayout col="1" class="nav-item" [class.active]="currentPath() === '/session'" (tap)="navigate('/session')" accessible="true" accessibilityRole="button" accessibilityLabel="Session">
+      <Label class="nav-symbol" text="&#x25B6;"></Label>
+      <Label class="nav-label" text="SESSION"></Label>
+    </StackLayout>
+    <StackLayout col="2" class="nav-item" [class.active]="currentPath() === '/history'" (tap)="navigate('/history')" accessible="true" accessibilityRole="button" accessibilityLabel="History">
+      <Label class="nav-symbol" text="&#x21BB;"></Label>
+      <Label class="nav-label" text="HISTORY"></Label>
+    </StackLayout>
+    <StackLayout col="3" class="nav-item" [class.active]="currentPath() === '/plan'" (tap)="navigate('/plan')" accessible="true" accessibilityRole="button" accessibilityLabel="Plan">
+      <Label class="nav-symbol" text="&#x25A6;"></Label>
+      <Label class="nav-label" text="PLAN"></Label>
+    </StackLayout>
+  </GridLayout>
 </GridLayout>

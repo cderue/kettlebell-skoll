@@ -41,10 +41,10 @@ export class ShellComponent {
   readonly workoutsOpen = signal(true);
   readonly toolsOpen = signal(true);
 
-  readonly isDesktop = signal(typeof window !== 'undefined' && window.innerWidth >= 1024);
+  readonly isDesktop = signal(typeof window !== 'undefined' && window.innerWidth >= 1);
 
   @HostListener('window:resize')
-  onResize(): void { this.isDesktop.set(window.innerWidth >= 1024); }
+  onResize(): void { this.isDesktop.set(typeof window !== 'undefined' && window.innerWidth >= 1); }
 
   toggleWorkouts(): void { this.workoutsOpen.update(v => !v); }
   toggleTools(): void { this.toolsOpen.update(v => !v); }
